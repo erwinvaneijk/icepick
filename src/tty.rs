@@ -62,7 +62,6 @@ impl TTY {
         let path = Path::new("/dev/tty");
         let file = OpenOptions::new()
             .read(true)
-            .write(true)
             .append(true)
             .open(path)
             .unwrap();

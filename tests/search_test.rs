@@ -5,7 +5,7 @@ mod tests {
     pub use icepick::search::Search;
 
     pub fn input_times(n: usize) ->Vec<String> {
-        let choices = vec!["choice".to_string()];
+        let choices = ["choice".to_string()];
         let mut result: Vec<String> = Vec::new();
         for choice in choices.iter().cycle().take(n) {
             result.push(choice.clone());

@@ -4,7 +4,7 @@ use crate::text::Text;
 pub struct Renderer;
 
 impl Renderer {
-    pub fn render<'a>(&'a self, search: &'a Search) -> Vec<Text> {
+    pub fn render<'a>(&'a self, search: &'a Search) -> Vec<Text<'a>> {
         let mut result = Vec::new();
         result.push(Text::Normal(self.header(search)));
 

@@ -4,7 +4,6 @@ extern crate icepick;
 mod tests {
     pub use icepick::search::Search;
     pub use icepick::screen::Screen;
-    pub use icepick::tty::TTY;
 
     #[test]
     fn moves_the_selection_down_for_ctrl_n() {

@@ -45,7 +45,7 @@ impl<'a> Match<'a> {
     }
 }
 
-pub fn score<'a>(choice: &'a String, query: &String) -> Option<Match<'a>> {
+pub fn score<'a>(choice: &'a String, query: &str) -> Option<Match<'a>> {
     let choice_length = choice.len() as f32;
     let query_length = query.len() as f32;
 
@@ -116,10 +116,7 @@ fn match_length_from(choice: &str, query: &str, beginning: usize) -> Option<usiz
     let mut match_index = beginning;
 
     for query_char in query.chars() {
-        match find_first_after(choice, query_char, match_index + 1) {
-            Some(n) => match_index = n,
-            None => return None,
-        };
+        match_index = find_first_after(choice, query_char, match_index + 1)?;
     }
     Some(match_index - beginning + 1)
 }
