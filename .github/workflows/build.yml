@@ -14,8 +14,8 @@ jobs:
     strategy:
       matrix:
         include:
-          - { os: ubuntu-latest, bitrise: bitrise-runner-linux-2 }
-          - { os: macos-latest, bitrise: bitrise-runner-macos-pool-2 }
+          - { os: ubuntu-latest, bitrise: bitrise-runner-linux-icepick }
+          - { os: macos-latest, bitrise: bitrise-runner-macos-icepick }
 
     steps:
     - uses: actions/checkout@v3
