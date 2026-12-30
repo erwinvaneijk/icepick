@@ -17,7 +17,7 @@ fn score(choice: &str, query: &str) -> f32 {
 fn get_scores(query: &str, choices: &[&str]) -> Vec<f32> {
     let mut result: Vec<f32> = Vec::new();
     for choice in choices.iter() {
-        result.push(score(query, choice))
+        result.push(score(choice, query))
     }
     result
 }
