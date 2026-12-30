@@ -16,13 +16,25 @@ jobs:
   build:
 
     needs: clippy
-    runs-on: ${{ matrix.os }}
+    name: build (${{ matrix.os }})
+    # Pull requests from forks keep GitHub's runner, so outside code never runs on Bitrise.
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && matrix.bitrise || matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        include:
+          - { os: ubuntu-latest, bitrise: bitrise-runner-linux-2 }
+          - { os: macos-latest, bitrise: bitrise-runner-macos-pool-2 }
 
     steps:
     - uses: actions/checkout@v3
+    - name: Install rustup if missing
+      run: |
+        command -v rustup >/dev/null || {
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+        }
+    - name: Use stable Rust
+      run: rustup default stable
     - name: Build
       run: cargo build --verbose
     - name: Run tests
