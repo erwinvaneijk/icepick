@@ -6,8 +6,16 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  clippy:
+    uses: ./.github/workflows/rust-clippy.yml
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+
   build:
 
+    needs: clippy
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
