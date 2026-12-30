@@ -18,7 +18,7 @@ jobs:
   rust-clippy-analyze:
     name: Run rust-clippy analyzing
     # Pull requests from forks keep GitHub's runner, so outside code never runs on Bitrise.
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'bitrise-runner-linux-2' || 'ubuntu-latest' }}
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'bitrise-runner-linux-icepick' || 'ubuntu-latest' }}
     permissions:
       contents: read
       security-events: write
