@@ -1,7 +1,7 @@
 use libc::{c_int, c_ulong, c_ushort};
 use std::fs::{File, OpenOptions};
 use std::io::prelude::*;
-use std::io::Result;
+use std::io::{Error, Result};
 use std::os::unix::prelude::AsRawFd;
 use std::path::Path;
 use std::process::Command;
@@ -24,9 +24,7 @@ pub trait IO {
 
 impl IO for TTY {
     fn write(&mut self, line: &str) -> Result<()> {
-        let it = trim(line, self.dimensions.0);
-        self.file.write_all(it.as_bytes())?;
-        Ok(())
+        self.file.write_all(line.as_bytes())
     }
 
     fn read(&mut self) -> Option<String> {
@@ -51,26 +49,25 @@ impl IO for TTY {
 }
 
 impl TTY {
-    pub fn new() -> TTY {
+    pub fn new() -> Result<TTY> {
         let path = Path::new("/dev/tty");
         let file = OpenOptions::new()
             .read(true)
             .append(true)
-            .open(path)
-            .unwrap();
-        let dimension = TTY::get_window_size(&file);
+            .open(path)?;
+        let dimension = TTY::get_window_size(&file)?;
         let orig_state = TTY::previous_state(&file);
 
         TTY::no_echo_no_escaping(&file);
 
-        TTY {
+        Ok(TTY {
             original_state: orig_state,
             dimensions: dimension,
             file,
-        }
+        })
     }
 
-    fn get_window_size(file: &File) -> (usize, usize) {
+    fn get_window_size(file: &File) -> Result<(usize, usize)> {
         extern "C" {
             fn ioctl(fd: c_int, request: c_ulong, ...) -> c_int;
         }
@@ -95,9 +92,9 @@ impl TTY {
             y: 0,
         };
         if unsafe { ioctl(file.as_raw_fd(), TIOCGWINSZ, &mut size) } == 0 {
-            (size.cols as usize, size.rows as usize)
+            Ok((size.cols as usize, size.rows as usize))
         } else {
-            panic!("Could not read winsize from /dev/tty")
+            Err(Error::last_os_error())
         }
     }
 
@@ -135,17 +132,6 @@ impl TTY {
     }
 }
 
-impl Default for TTY {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-// shortcut: counts characters, not columns; use unicode-width if double-width text must fit exactly.
-fn trim(line: &str, width: usize) -> String {
-    line.chars().take(width).collect()
-}
-
 fn read_char<R: Read>(input: &mut R) -> Option<String> {
     let mut buffer = [0; 4];
     input.read_exact(&mut buffer[..1]).ok()?;
@@ -180,12 +166,6 @@ mod tests {
         assert_eq!(read_char(&mut &[0xff][..]), Some("\u{fffd}".to_string()));
     }
 
-    #[test]
-    fn trims_between_characters() {
-        assert_eq!(trim("xéé", 2), "xé");
-        assert_eq!(trim("x", 2), "x");
-    }
-
     // Only a release build showed this bug: the optimiser assumed the size stayed 0.
     #[test]
     fn reads_the_window_size() {
@@ -198,7 +178,7 @@ mod tests {
         let (_master, file) = unsafe { (File::from_raw_fd(master), File::from_raw_fd(slave)) };
 
         assert_eq!(unsafe { libc::ioctl(slave, libc::TIOCSWINSZ, &size) }, 0);
-        assert_eq!(TTY::get_window_size(&file), (80, 24));
+        assert_eq!(TTY::get_window_size(&file).unwrap(), (80, 24));
     }
 
     #[test]

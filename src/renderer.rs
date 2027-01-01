@@ -6,7 +6,7 @@ pub struct Renderer;
 impl Renderer {
     pub fn render<'a>(&'a self, search: &'a Search) -> Vec<Text<'a>> {
         let mut result = Vec::new();
-        result.push(Text::Normal(self.header(search)));
+        result.push(Text::Topline(self.header(search)));
 
         for position in 0..search.visible_limit {
             let element = match search.result.get(position) {
