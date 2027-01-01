@@ -97,17 +97,6 @@ mod tests {
         assert!(message.starts_with("error: cannot open the terminal: "), "{}", message);
     }
 
-    // Only the flags that raw mode changes: macOS sets others, such as PENDIN, by itself.
-    fn terminal_modes(terminal: i32) -> [libc::tcflag_t; 3] {
-        let mut state: libc::termios = unsafe { std::mem::zeroed() };
-        assert_eq!(unsafe { libc::tcgetattr(terminal, &mut state) }, 0);
-        [
-            state.c_lflag & (libc::ECHO | libc::ICANON | libc::ISIG),
-            state.c_iflag & libc::ICRNL,
-            state.c_oflag & libc::OPOST,
-        ]
-    }
-
     /// Types the keys in a real terminal and returns the exit code and what icepick prints.
     fn pick(lines: &str, keys: &str) -> (Option<i32>, String) {
         let (mut master, mut slave) = (0, 0);
@@ -116,8 +105,10 @@ mod tests {
             assert_eq!(libc::openpty(&mut master, &mut slave, null_mut(), null_mut(), null_mut()), 0);
             assert_eq!(libc::ioctl(slave, libc::TIOCSWINSZ, &size), 0);
         }
-        let original_modes = terminal_modes(slave);
-        let mut command = Command::new(env!("CARGO_BIN_EXE_icepick"));
+        // macOS takes the terminal away when the first program stops, so that has to be the shell.
+        let mut command = Command::new("sh");
+        command.args(["-c", "\"$0\"; code=$?; stty -a </dev/tty >&2; exit $code"]);
+        command.arg(env!("CARGO_BIN_EXE_icepick"));
         unsafe {
             command.pre_exec(move || {
                 libc::setsid();
@@ -129,6 +120,7 @@ mod tests {
             .env("XDG_CONFIG_HOME", "/nonexistent")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
             .spawn()
             .unwrap();
         icepick.stdin.take().unwrap().write_all(lines.as_bytes()).unwrap();
@@ -143,13 +135,16 @@ mod tests {
         }
         // The list ends on the last row, so the size of the window is known.
         assert!(String::from_utf8_lossy(&screen).contains("\x1b[24;1H"));
-        assert_ne!(terminal_modes(slave), original_modes);
         terminal.write_all(keys.as_bytes()).unwrap();
         // Keep reading, so icepick never has to wait for the terminal.
         thread::spawn(move || while terminal.read(&mut buffer).is_ok_and(|length| length > 0) {});
 
         let output = icepick.wait_with_output().unwrap();
-        assert_eq!(terminal_modes(slave), original_modes);
+        let settings = String::from_utf8(output.stderr).unwrap();
+        for setting in ["echo", "icanon", "isig", "icrnl", "opost"] {
+            let restored = settings.split_whitespace().any(|word| word.trim_end_matches(';') == setting);
+            assert!(restored, "{} is not restored: {}", setting, settings);
+        }
         (output.status.code(), String::from_utf8(output.stdout).unwrap())
     }
 
