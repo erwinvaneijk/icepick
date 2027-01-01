@@ -4,7 +4,6 @@ extern crate test;
 extern crate icepick;
 use self::test::Bencher;
 use icepick::search::Search;
-use icepick::sorted_result_set::SortedResultSet;
 
 fn one_two_three() -> Vec<String> {
     vec!["one".to_string(),
@@ -31,12 +30,9 @@ fn filter_speed(b: &mut Bencher) {
 
 
     b.iter(||{
-        let mut results = SortedResultSet::new(20);
+        let mut results = Vec::new();
         Search::iter_matches(query, &f,
-                                |matching| {
-                                    let quality = matching.quality.to_f32();
-                                    results.push(matching, quality)
-                                });
+                                |matching| results.push(matching));
         results
     });
 }

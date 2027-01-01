@@ -47,10 +47,14 @@ impl<'a> Screen<'a> {
 
     pub fn handle_keystroke(&self, search: Search<'a>, input: &str) -> Search<'a> {
         match input {
-            "\u{e}" => search.down(),
-            "\u{10}" => search.up(),
+            "\u{e}" | "\u{1b}[B" | "\u{1b}OB" => search.down(),
+            "\u{10}" | "\u{1b}[A" | "\u{1b}OA" => search.up(),
             "\u{7f}" => search.backspace(),
             "\n" => search.done(),
+            "\u{6}" | "\u{1b}[6~" => search.page_down(),
+            "\u{2}" | "\u{1b}[5~" => search.page_up(),
+            // Escape and other special keys do nothing.
+            _ if input.starts_with('\u{1b}') => search,
             _ => search.append_to_search(input),
         }
     }

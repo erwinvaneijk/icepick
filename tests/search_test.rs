@@ -226,22 +226,42 @@ mod tests {
     }
 
     #[test]
-    fn uses_configs_visible_limit_as_result_size() {
+    fn keeps_all_matches_beyond_the_visible_limit() {
         let many_choices = input_times(30);
-        let search = Search::blank(&many_choices, None, 20).append_to_search("c");
-
-        assert_eq!(search.result.len(), 20);
+        let search = Search::blank(&many_choices, None, 20);
+        assert_eq!(search.result.len(), 30);
+        assert_eq!(search.append_to_search("c").result.len(), 30);
     }
 
     #[test]
-    fn selection_stays_within_the_visible_results() {
+    fn selection_goes_through_all_results() {
         let choices = vec!["one".to_string(), "two".to_string(), "three".to_string()];
 
         let up = Search::blank(&choices, None, 2).up();
-        assert_eq!(up.selection(), Some("two".to_string()));
+        assert_eq!(up.selection(), Some("three".to_string()));
 
         let down = Search::blank(&choices, None, 2).down().down();
-        assert_eq!(down.selection(), Some("one".to_string()));
+        assert_eq!(down.selection(), Some("three".to_string()));
+        assert_eq!(down.down().selection(), Some("one".to_string()));
+    }
+
+    #[test]
+    fn scrolls_only_to_keep_the_selection_visible() {
+        let choices = input_times(5);
+        let mut search = Search::blank(&choices, None, 3);
+
+        // (current, first_visible) after each step, wrapping around at both ends
+        for expected in [(1, 0), (2, 0), (3, 1), (4, 2), (0, 0)] {
+            search = search.down();
+            assert_eq!((search.current, search.first_visible), expected);
+        }
+        for expected in [(4, 2), (3, 2), (2, 2), (1, 1), (0, 0)] {
+            search = search.up();
+            assert_eq!((search.current, search.first_visible), expected);
+        }
+
+        let search = search.up();
+        assert_eq!(search.append_to_search("c").first_visible, 0);
     }
 
     #[test]
@@ -260,5 +280,47 @@ mod tests {
         let search = Search::blank(&choices, None, 2).append_to_search("a");
 
         assert_eq!(search.down().selection(), Some("ab".to_string()));
+    }
+
+    #[test]
+    fn equally_good_results_keep_their_order() {
+        let choices: Vec<String> = (10..40).map(|n| n.to_string()).collect();
+        let first_five = |search: &Search| -> Vec<String> {
+            search.result.iter().take(5).map(|result| result.original.clone()).collect()
+        };
+
+        let search = Search::blank(&choices, None, 5).append_to_search("2").backspace();
+        assert_eq!(first_five(&search), ["10", "11", "12", "13", "14"]);
+
+        let search = search.append_to_search("2");
+        assert_eq!(first_five(&search), ["12", "20", "21", "22", "23"]);
+    }
+
+    #[test]
+    fn pages_through_the_list_and_stops_at_the_ends() {
+        let choices = input_times(10);
+        let mut search = Search::blank(&choices, None, 4).down();
+
+        // (current, first_visible) after each step
+        for expected in [(5, 4), (9, 6), (9, 6)] {
+            search = search.page_down();
+            assert_eq!((search.current, search.first_visible), expected);
+        }
+        for expected in [(5, 2), (1, 0), (0, 0), (0, 0)] {
+            search = search.page_up();
+            assert_eq!((search.current, search.first_visible), expected);
+        }
+    }
+
+    #[test]
+    fn paging_works_in_short_and_empty_lists() {
+        let choices = input_times(3);
+        let search = Search::blank(&choices, None, 20).page_down();
+        assert_eq!((search.current, search.first_visible), (2, 0));
+        let search = search.page_up();
+        assert_eq!((search.current, search.first_visible), (0, 0));
+
+        let search = search.append_to_search("x").page_down().page_up();
+        assert_eq!((search.current, search.selection()), (0, None));
     }
 }

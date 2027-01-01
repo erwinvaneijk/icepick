@@ -40,4 +40,16 @@ mod tests {
         Text::Blank,
         Text::Blank], output);
     }
+
+    #[test]
+    fn renders_the_part_of_the_list_around_the_selection() {
+        let choices = vec!["one".to_string(), "two".to_string(), "three".to_string(), "four".to_string()];
+
+        let search = Search::blank(&choices, None, 2).down().down();
+        let output = Renderer.render(&search);
+
+        assert_eq!(vec![Text::Topline("4 > ".to_string()),
+        Text::Colored(Match::with_empty_range(&choices[1])),
+        Text::Highlight("three".to_string())], output);
+    }
 }
