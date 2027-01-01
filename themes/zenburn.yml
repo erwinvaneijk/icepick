@@ -1,0 +1,48 @@
+# Converted from https://github.com/sharkdp/vivid/blob/master/themes/zenburn.yml
+# License: see LICENSE-vivid
+colors:
+  background_color: '393939'
+  white: 'DEDEDE'
+  # bg: broken link
+  red: 'D58684'
+  # executable
+  bright_red: 'f76f6e'
+  # tooling
+  green: '87AE86'
+  # source code
+  bright_green: '09be77'
+  # configuration, markup | bg: special
+  yellow: 'E8BC92'
+  # directory | bg: fifo
+  blue: '70A2D1'
+  # archives
+  bright_blue: 'bbd9f6'
+  # media (bg: black)
+  pink: 'FFCCEE'
+  # symlink | bg: socket/door
+  bright_pink: 'f1a8db'
+  # office, pdf
+  cyan: '87D6D5'
+  # block_device
+  bright_cyan: 'a1e5e8'
+
+  # foreground when background is diff
+  black: '2a2a2a'
+  # licenses
+  gray: '878787'
+  # unimportant files (lock files)
+  darkgray: '7e7e7e'
+  darkergray: '6a6a6a'
+
+topline:
+  foreground: blue
+  font-style: underline
+
+matched:
+  foreground: bright_red
+
+text: {}
+
+selected:
+  foreground: blue
+  font-style: reverse

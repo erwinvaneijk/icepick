@@ -31,11 +31,13 @@ For more uses see [the original Ruby implementation](https://github.com/garybern
 ## Themes
 
 `icepick --theme something` takes its colors from `~/.config/icepick/themes/something.yml`,
-or from `$XDG_CONFIG_HOME/icepick/themes/` if that variable is set. To try the example theme:
+or from `$XDG_CONFIG_HOME/icepick/themes/` if that variable is set. The [themes](themes/)
+directory has 37 themes, converted from those of [vivid](https://github.com/sharkdp/vivid). Each has the full
+palette of the original, so you can easily pick other colors for an item. To install them all and try one:
 
 ```
 mkdir -p ~/.config/icepick/themes
-cp themes/molokai.yml ~/.config/icepick/themes/
+cp themes/*.yml ~/.config/icepick/themes/
 find . -name "*.css" | icepick --theme molokai
 ```
 
@@ -45,7 +47,7 @@ To always use a theme, name it in `~/.config/icepick/config.yml`. The `--theme` 
 theme: molokai
 ```
 
-The theme format is similar to that of [vivid](https://github.com/sharkdp/vivid). First name your colors, then use them:
+The theme format is similar to that of vivid. First name your colors, then use them:
 
 ```yaml
 colors:
@@ -60,7 +62,7 @@ matched:
   and `selected` (the current line). An item you leave out keeps its default style.
 * Properties: `foreground`, `background` and `font-style`.
 * Colors: a name from `colors`, `'RRGGBB'` in quotes, or a color of your terminal: `black`, `red`, `green`,
-  `yellow`, `blue`, `magenta`, `cyan` or `white`. `RRGGBB` needs a terminal with true color support.
+  `yellow`, `blue`, `magenta`, `cyan` or `white`, or one of these with `bright_` in front. `RRGGBB` needs a terminal with true color support.
 * Font styles: `regular`, `bold`, `faint`, `italic`, `underline` and `reverse`.
 
 ## Contributing

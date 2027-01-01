@@ -1,0 +1,48 @@
+# Converted from https://github.com/sharkdp/vivid/blob/master/themes/gruvbox-dark-soft.yml
+# License: see LICENSE-vivid
+colors:
+  bg: '32302f'
+  bg0: '32302f'
+  bg1: '3c3836'
+  bg2: '504945'
+  bg3: '665c54'
+  bg4: '7c6f64'
+
+  fg: 'ebdbb2'
+  fg0: 'fbf1c7'
+  fg1: 'ebdbb2'
+  fg2: 'd5c4a1'
+  fg3: 'bdae93'
+  fg4: 'a89984'
+
+  red: 'cc241d'
+  green: '98971a'
+  yellow: 'd79921'
+  blue: '458588'
+  purple: 'b16286'
+  aqua: '689d6a'
+  orange: 'd65d0e'
+  gray: 'a89984'
+
+  alt_red: 'fb4934'
+  alt_green: 'b8bb26'
+  alt_yellow: 'fabd2f'
+  alt_blue: '83a598'
+  alt_purple: 'd3869b'
+  alt_aqua: '8ec07c'
+  alt_orange: 'fe8019'
+  alt_gray: '928374'
+
+topline:
+  foreground: blue
+
+matched:
+  foreground: alt_green
+  font-style: bold
+
+text:
+  foreground: fg
+
+selected:
+  foreground: blue
+  font-style: reverse
