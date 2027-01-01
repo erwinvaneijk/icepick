@@ -34,11 +34,11 @@ mod tests {
             ("macthed: {}", "unknown item 'macthed'"),
             ("matched: {color: red}", "matched: unknown property 'color'"),
             ("matched: {foreground: sky}", "matched: unknown color 'sky'"),
-            ("matched: {foreground: +12345}", "matched: expected text; put quotes around colors, such as '001100'"),
+            ("matched: {foreground: +12345}", "matched: expected text; put quotes around values such as '001100'"),
             ("matched: {foreground: '+12345'}", "matched: unknown color '+12345'"),
             ("matched: {foreground: 'ééé'}", "matched: unknown color 'ééé'"),
             ("matched: {font-style: big}", "matched: unknown font-style 'big'"),
-            ("colors: {sky: 001100}\nmatched: {foreground: sky}", "matched: expected text; put quotes around colors, such as '001100'"),
+            ("colors: {sky: 001100}\nmatched: {foreground: sky}", "matched: expected text; put quotes around values such as '001100'"),
             ("matched: red", "matched: expected 'name: value' entries"),
             ("colors: red", "colors: expected 'name: value' entries"),
         ] {

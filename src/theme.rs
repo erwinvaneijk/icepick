@@ -1,6 +1,7 @@
 use crate::ansi::Ansi;
 use std::env;
 use std::fs;
+use std::io::ErrorKind;
 use std::path::PathBuf;
 use yaml_rust2::{Yaml, YamlLoader};
 
@@ -42,8 +43,24 @@ impl Default for Theme {
 }
 
 impl Theme {
+    /// The theme named in `config.yml`, or the default theme if there is none.
+    pub fn from_config() -> Result<Theme, String> {
+        let path = match config_directory() {
+            Ok(directory) => directory.join("config.yml"),
+            Err(_) => return Ok(Theme::default()),
+        };
+        let theme = match fs::read_to_string(&path) {
+            Ok(source) => configured_theme(&source),
+            Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(e.to_string()),
+        };
+        theme
+            .and_then(|name| name.map_or_else(|| Ok(Theme::default()), |name| Theme::load(&name)))
+            .map_err(|e| format!("{}: {}", path.display(), e))
+    }
+
     pub fn load(name: &str) -> Result<Theme, String> {
-        let path = themes_directory()?.join(format!("{}.yml", name));
+        let path = config_directory()?.join("themes").join(format!("{}.yml", name));
         fs::read_to_string(&path)
             .map_err(|e| e.to_string())
             .and_then(|source| Theme::parse(&source))
@@ -75,13 +92,25 @@ impl Theme {
     }
 }
 
-fn themes_directory() -> Result<PathBuf, String> {
+fn config_directory() -> Result<PathBuf, String> {
     env::var_os("XDG_CONFIG_HOME")
         .filter(|directory| !directory.is_empty())
         .map(PathBuf::from)
         .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))
-        .map(|config| config.join("icepick").join("themes"))
+        .map(|config| config.join("icepick"))
         .ok_or_else(|| "HOME is not set".to_string())
+}
+
+fn configured_theme(source: &str) -> Result<Option<String>, String> {
+    let documents = YamlLoader::load_from_str(source).map_err(|e| e.to_string())?;
+    let mut theme = None;
+    for (option, value) in entries(documents.first().unwrap_or(&Yaml::Null))? {
+        match option {
+            "theme" => theme = Some(text(value).map_err(|e| format!("theme: {}", e))?.to_string()),
+            _ => return Err(format!("unknown option '{}'", option)),
+        }
+    }
+    Ok(theme)
 }
 
 fn entries(yaml: &Yaml) -> Result<Vec<(&str, &Yaml)>, String> {
@@ -94,7 +123,7 @@ fn entries(yaml: &Yaml) -> Result<Vec<(&str, &Yaml)>, String> {
 
 fn text(yaml: &Yaml) -> Result<&str, String> {
     // Without quotes, YAML reads a color such as 001100 as a number.
-    yaml.as_str().ok_or_else(|| "expected text; put quotes around colors, such as '001100'".to_string())
+    yaml.as_str().ok_or_else(|| "expected text; put quotes around values such as '001100'".to_string())
 }
 
 fn parse_style(yaml: &Yaml, colors: &[(&str, &Yaml)]) -> Result<Style, String> {

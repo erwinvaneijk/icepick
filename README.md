@@ -39,7 +39,13 @@ cp themes/molokai.yml ~/.config/icepick/themes/
 find . -name "*.css" | icepick --theme molokai
 ```
 
-The format is similar to that of [vivid](https://github.com/sharkdp/vivid). First name your colors, then use them:
+To always use a theme, name it in `~/.config/icepick/config.yml`. The `--theme` option overrides this.
+
+```yaml
+theme: molokai
+```
+
+The theme format is similar to that of [vivid](https://github.com/sharkdp/vivid). First name your colors, then use them:
 
 ```yaml
 colors:

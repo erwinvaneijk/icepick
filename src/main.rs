@@ -13,16 +13,18 @@ use icepick::theme::Theme;
 fn main() {
     let (initial_query, theme) = parse_options();
     let lines = read_lines(io::stdin().lock());
-    let mut screen = Screen::new().unwrap_or_else(|e| {
-        eprintln!("error: cannot open the terminal: {}", e);
-        process::exit(1)
-    });
+    let mut screen = Screen::new().unwrap_or_else(|e| fail(&format!("cannot open the terminal: {}", e)));
     screen.theme = theme;
 
     let result = screen.run_search(lines, initial_query);
     screen.move_cursor_to_end();
     screen.reset();
     println!("{}", result.unwrap_or_default());
+}
+
+fn fail(message: &str) -> ! {
+    eprintln!("error: {}", message);
+    process::exit(1)
 }
 
 fn parse_options() -> (Option<String>, Theme) {
@@ -47,10 +49,10 @@ fn parse_options() -> (Option<String>, Theme) {
         )
         .get_matches();
 
-    (
-        options.remove_one("search"),
-        options.remove_one("theme").unwrap_or_default(),
-    )
+    let theme = options
+        .remove_one("theme")
+        .unwrap_or_else(|| Theme::from_config().unwrap_or_else(|e| fail(&e)));
+    (options.remove_one("search"), theme)
 }
 
 // shortcut: invalid UTF-8 is replaced by U+FFFD, also in the output; keep the raw bytes if such names must be usable.
