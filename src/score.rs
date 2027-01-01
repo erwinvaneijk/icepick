@@ -1,4 +1,3 @@
-use std::cmp::min;
 use std::ops::Range;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -91,9 +90,12 @@ fn compute_match_length(choice: &str, query: &str) -> Option<(usize, usize)> {
     let mut shortest_start = impossible_match;
 
     for_each_beginning(choice, first, |beginning| {
-        if let Some(length) = match_length_from(choice, rest, beginning) {
-            shortest_match = min(length, shortest_match);
-            shortest_start = beginning;
+        if let Some(length) = match_length_from(choice, rest, beginning + first.len_utf8()) {
+            let length = length + first.len_utf8();
+            if length <= shortest_match {
+                shortest_match = length;
+                shortest_start = beginning;
+            }
         };
     });
 
@@ -105,20 +107,20 @@ fn compute_match_length(choice: &str, query: &str) -> Option<(usize, usize)> {
 }
 
 fn for_each_beginning<F: FnMut(usize)>(choice: &str, beginning: char, mut f: F) {
-    for (idx, character) in choice.chars().enumerate() {
+    for (idx, character) in choice.char_indices() {
         if character == beginning {
             f(idx);
         }
     }
 }
 
-fn match_length_from(choice: &str, query: &str, beginning: usize) -> Option<usize> {
-    let mut match_index = beginning;
+fn match_length_from(choice: &str, query: &str, offset: usize) -> Option<usize> {
+    let mut match_end = offset;
 
     for query_char in query.chars() {
-        match_index = find_first_after(choice, query_char, match_index + 1)?;
+        match_end = find_first_after(choice, query_char, match_end)? + query_char.len_utf8();
     }
-    Some(match_index - beginning + 1)
+    Some(match_end - offset)
 }
 
 fn find_first_after(choice: &str, query: char, offset: usize) -> Option<usize> {

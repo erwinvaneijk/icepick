@@ -116,4 +116,17 @@ mod tests {
     fn tighter_matches_score_higher() {
         assert!(match_quality("long 12 long", "12") > match_quality("1 long 2", "12"));
     }
+
+    #[test]
+    fn matches_after_non_ascii_characters() {
+        let choice = "ééaéb".to_string();
+        assert_eq!(do_score(&choice, "ab").unwrap().parts().1, "aéb");
+        assert_eq!(do_score(&choice, "éb").unwrap().parts().1, "éb");
+    }
+
+    #[test]
+    fn range_covers_the_tightest_match() {
+        let choice = "ab a--b".to_string();
+        assert_eq!(do_score(&choice, "ab").unwrap().range, 0..2);
+    }
 }

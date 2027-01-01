@@ -61,7 +61,7 @@ impl<'a> Screen<'a> {
             self.write(start_line + idx, text);
         }
         self.ansi
-            .set_position(start_line, renderer.header(search).len());
+            .set_position(start_line, renderer.header(search).chars().count());
         self.ansi.show_cursor();
     }
 
