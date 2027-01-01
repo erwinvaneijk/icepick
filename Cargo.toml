@@ -1,6 +1,6 @@
 [package]
 name = "icepick"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2015"
 authors = ["Felipe Sere <felipesere@gmail.com>",
            "Uku Taht <uku.taht@gmail.com>",
