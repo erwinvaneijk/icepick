@@ -8,8 +8,8 @@ authors = ["Felipe Sere <felipesere@gmail.com>",
            "Erwin van Eijk <erwinvaneijk@gmail.com>"]
 
 description = "A command-line fuzzy matcher based on Gary Bernheards selecta"
-homepage = "http://github.com/felipesere/icepick"
-repository = "http://github.com/felipesere/icepick"
+homepage = "https://github.com/erwinvaneijk/icepick"
+repository = "https://github.com/erwinvaneijk/icepick"
 
 readme = "README.md"
 
