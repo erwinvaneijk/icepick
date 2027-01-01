@@ -4,7 +4,7 @@ pub struct Ansi<'a> {
     pub io: Box<dyn IO + 'a>,
 }
 
-impl<'a> Ansi<'a> {
+impl Ansi<'_> {
     pub fn escape(&mut self, message: &str) {
         let out = Ansi::esc(message);
         match self.io.write(out.as_ref()) {

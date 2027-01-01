@@ -7,7 +7,7 @@ Use it from vim, from the command line, or anywhere you can run a shell command.
 
 ## Installation
 
-Requires stable Rust and cargo.
+Requires Rust 1.85 or newer. In this repository, rustup uses the version in `rust-toolchain.toml`.
 
 Clone the repo and then run:
 
