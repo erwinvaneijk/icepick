@@ -34,13 +34,13 @@ jobs:
             echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           }
 
-      - name: Install Rust toolchain
-        run: |
-          rustup toolchain install stable --profile minimal --component clippy
-          rustup default stable
+      - name: Install the Rust version from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
 
       - name: Install required cargo
-        run: cargo install clippy-sarif sarif-fmt
+        run: |
+          rustup toolchain install stable --profile minimal
+          cargo +stable install clippy-sarif sarif-fmt # may need a newer Rust than icepick
 
       - name: Run rust-clippy
         shell: bash # enables pipefail, so a clippy failure fails the step

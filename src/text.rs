@@ -14,7 +14,7 @@ pub trait Printable {
     fn print(self, ansi: &mut Ansi, theme: &Theme);
 }
 
-impl<'a> Printable for Text<'a> {
+impl Printable for Text<'_> {
     fn print(self, ansi: &mut Ansi, theme: &Theme) {
         // Cut the text before adding colors, so the color codes stay whole and take no space.
         let width = ansi.io.dimensions().0;

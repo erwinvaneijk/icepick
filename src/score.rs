@@ -17,7 +17,7 @@ pub struct Match<'a> {
     pub original: &'a String,
 }
 
-impl<'a> Match<'a> {
+impl Match<'_> {
     pub fn parts(&self) -> (String, String, String) {
         let start = self.range.start;
         let end = self.range.end;

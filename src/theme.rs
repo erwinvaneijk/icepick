@@ -168,7 +168,7 @@ fn parse_color(name: &str, colors: &[(&str, &Yaml)], base: usize) -> Result<Stri
     let hex = color.strip_prefix('#').unwrap_or(color);
     match u32::from_str_radix(hex, 16) {
         Ok(rgb) if hex.len() == 6 && !hex.starts_with('+') => {
-            Ok(format!("{};2;{};{};{}", base + 8, rgb >> 16, rgb >> 8 & 0xff, rgb & 0xff))
+            Ok(format!("{};2;{};{};{}", base + 8, rgb >> 16, (rgb >> 8) & 0xff, rgb & 0xff))
         }
         _ => Err(format!("unknown color '{}'", color)),
     }
