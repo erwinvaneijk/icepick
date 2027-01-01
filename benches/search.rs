@@ -40,3 +40,24 @@ fn filter_speed(b: &mut Bencher) {
         results
     });
 }
+
+#[bench]
+fn typing_and_backspace_in_30000_lines(b: &mut Bencher) {
+    let choices: Vec<String> = include_str!("30000.txt").lines().map(String::from).collect();
+
+    b.iter(|| {
+        Search::blank(&choices, None, 20)
+            .append_to_search("t")
+            .append_to_search("o")
+            .append_to_search("a")
+            .append_to_search("w")
+            .append_to_search("c")
+            .backspace()
+            .backspace()
+            .backspace()
+            .append_to_search("w")
+            .backspace()
+            .append_to_search("a")
+            .selection()
+    });
+}
