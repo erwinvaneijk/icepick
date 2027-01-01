@@ -88,13 +88,13 @@ impl TTY {
             y: c_ushort,
         }
 
-        let size = TermSize {
+        let mut size = TermSize {
             rows: 0,
             cols: 0,
             x: 0,
             y: 0,
         };
-        if unsafe { ioctl(file.as_raw_fd(), TIOCGWINSZ, &size) } == 0 {
+        if unsafe { ioctl(file.as_raw_fd(), TIOCGWINSZ, &mut size) } == 0 {
             (size.cols as usize, size.rows as usize)
         } else {
             panic!("Could not read winsize from /dev/tty")
@@ -184,6 +184,21 @@ mod tests {
     fn trims_between_characters() {
         assert_eq!(trim("xéé", 2), "xé");
         assert_eq!(trim("x", 2), "x");
+    }
+
+    // Only a release build showed this bug: the optimiser assumed the size stayed 0.
+    #[test]
+    fn reads_the_window_size() {
+        let (mut master, mut slave) = (0, 0);
+        let size = libc::winsize { ws_row: 24, ws_col: 80, ws_xpixel: 0, ws_ypixel: 0 };
+        let opened = unsafe {
+            libc::openpty(&mut master, &mut slave, null_mut(), null_mut(), null_mut())
+        };
+        assert_eq!(opened, 0);
+        let (_master, file) = unsafe { (File::from_raw_fd(master), File::from_raw_fd(slave)) };
+
+        assert_eq!(unsafe { libc::ioctl(slave, libc::TIOCSWINSZ, &size) }, 0);
+        assert_eq!(TTY::get_window_size(&file), (80, 24));
     }
 
     #[test]
