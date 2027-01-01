@@ -6,6 +6,7 @@ mod tests {
     use icepick::fake_tty::FakeIO;
     use icepick::score::{Match, Quality};
     use icepick::text::{Printable, Text};
+    use icepick::theme::Theme;
 
     pub fn assert_results_in<F: FnMut(&mut Ansi)>(expected: &str, mut f: F) {
         let mut ansi = Ansi {
@@ -45,9 +46,9 @@ mod tests {
     }
 
     #[test]
-    fn prints_inverted() {
+    fn prints_the_selected_line_inverted() {
         assert_results_in("\x1b[7mtest\x1b[0m", |ansi| {
-            ansi.inverted("test");
+            Text::Highlight("test".to_string()).print(ansi, &Theme::default());
         });
     }
 
@@ -55,6 +56,19 @@ mod tests {
     fn prints_the_matched_part_in_blue() {
         let choice = "one".to_string();
         let matching = Match::new(Quality(1.0), 1..2, &choice);
-        assert_results_in("o\x1b[34mn\x1b[0me", |ansi| Text::Colored(matching.clone()).print(ansi));
+        assert_results_in("o\x1b[34mn\x1b[0me", |ansi| {
+            Text::Colored(matching.clone()).print(ansi, &Theme::default());
+        });
+    }
+
+    #[test]
+    fn cuts_long_lines_without_cutting_the_colors() {
+        // The fake terminal is 50 characters wide.
+        let choice = "é".repeat(60);
+        let matching = Match::new(Quality(1.0), 96..104, &choice);
+        let expected = format!("{}\x1b[34méé\x1b[0m", "é".repeat(48));
+        assert_results_in(&expected, |ansi| {
+            Text::Colored(matching.clone()).print(ansi, &Theme::default());
+        });
     }
 }

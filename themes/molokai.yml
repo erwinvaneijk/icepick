@@ -1,0 +1,26 @@
+# Copy this file to ~/.config/icepick/themes/ and run: icepick --theme molokai
+colors:
+  background: '333333'
+  gray: 'b6b6b6'
+  green: 'a6e22e'
+  orange: 'fd971f'
+  pink: 'f92672'
+
+# The query and the number of matches
+topline:
+  foreground: orange
+  font-style: bold
+
+# The part of a line that matches the query
+matched:
+  foreground: pink
+  font-style: bold underline
+
+# The rest of that line
+text:
+  foreground: gray
+
+# The line that Enter will pick
+selected:
+  foreground: green
+  background: background

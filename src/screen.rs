@@ -4,25 +4,29 @@ use crate::renderer::Renderer;
 use crate::search::Search;
 use crate::text::Printable;
 use crate::text::Text;
+use crate::theme::Theme;
 use crate::tty::TTY;
+use std::io::Result;
 
 pub struct Screen<'a> {
     pub ansi: Ansi<'a>,
     pub height: usize,
     pub width: usize,
+    pub theme: Theme,
 }
 
 impl<'a> Screen<'a> {
-    pub fn new() -> Screen<'a> {
+    pub fn new() -> Result<Screen<'a>> {
         let ansi = Ansi {
-            io: Box::new(TTY::new()),
+            io: Box::new(TTY::new()?),
         };
         let (width, height) = ansi.io.dimensions();
-        Screen {
+        Ok(Screen {
             ansi,
             height,
             width: width - 1,
-        }
+            theme: Theme::default(),
+        })
     }
 
     pub fn fake() -> Screen<'a> {
@@ -36,6 +40,7 @@ impl<'a> Screen<'a> {
             },
             height: 20,
             width: 10,
+            theme: Theme::default(),
         }
     }
 
@@ -68,7 +73,7 @@ impl<'a> Screen<'a> {
         self.ansi.blank_line(line);
         self.ansi.set_position(line, 0);
 
-        text.print(&mut self.ansi);
+        text.print(&mut self.ansi, &self.theme);
     }
 
     pub fn clear(&mut self, lines: usize) {
@@ -82,7 +87,8 @@ impl<'a> Screen<'a> {
     }
 
     pub fn move_cursor_to_end(&mut self) {
-        self.ansi.set_position(self.height - 1, 0);
+        // Cleared, so nothing is left behind the printed selection.
+        self.ansi.blank_line(self.height - 1);
     }
 
     pub fn run_search(
@@ -108,10 +114,5 @@ impl<'a> Screen<'a> {
             };
         }
         search.selection()
-    }
-}
-impl<'a> Default for Screen<'a> {
-    fn default() -> Self {
-        Self::new()
     }
 }

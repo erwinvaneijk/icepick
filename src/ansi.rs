@@ -34,14 +34,6 @@ impl<'a> Ansi<'a> {
         self.escape(message.as_ref());
     }
 
-    pub fn inverted(&mut self, line: &str) {
-        let compound = format!("{}{}{}", Ansi::esc("7m"), line, Ansi::esc("0m"));
-        match self.io.write(compound.as_ref()) {
-            Ok(_) => (),
-            Err(e) => panic!("{}", e),
-        }
-    }
-
     pub fn print(&mut self, line: &str) {
         match self.io.write(line) {
             Ok(_) => (),

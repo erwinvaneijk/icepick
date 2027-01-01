@@ -26,6 +26,7 @@ doc = false
 [dependencies]
 clap = "4.6.10"
 libc = "0.2.139"
+yaml-rust2 = { version = "0.13.2", default-features = false }
 
 [profile.release]
 opt-level = 3

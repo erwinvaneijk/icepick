@@ -28,6 +28,41 @@ directory and remove the selected one.
 
 For more uses see [the original Ruby implementation](https://github.com/garybernhardt/selecta) by Gary Bernhardt.
 
+## Themes
+
+`icepick --theme something` takes its colors from `~/.config/icepick/themes/something.yml`,
+or from `$XDG_CONFIG_HOME/icepick/themes/` if that variable is set. To try the example theme:
+
+```
+mkdir -p ~/.config/icepick/themes
+cp themes/molokai.yml ~/.config/icepick/themes/
+find . -name "*.css" | icepick --theme molokai
+```
+
+To always use a theme, name it in `~/.config/icepick/config.yml`. The `--theme` option overrides this.
+
+```yaml
+theme: molokai
+```
+
+The theme format is similar to that of [vivid](https://github.com/sharkdp/vivid). First name your colors, then use them:
+
+```yaml
+colors:
+  pink: 'f92672'
+
+matched:
+  foreground: pink
+  font-style: bold underline
+```
+
+* Items: `topline` (the query), `matched` (the matching part of a line), `text` (the rest of that line)
+  and `selected` (the current line). An item you leave out keeps its default style.
+* Properties: `foreground`, `background` and `font-style`.
+* Colors: a name from `colors`, `'RRGGBB'` in quotes, or a color of your terminal: `black`, `red`, `green`,
+  `yellow`, `blue`, `magenta`, `cyan` or `white`. `RRGGBB` needs a terminal with true color support.
+* Font styles: `regular`, `bold`, `faint`, `italic`, `underline` and `reverse`.
+
 ## Contributing
 
 * Fork it
