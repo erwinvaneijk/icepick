@@ -149,4 +149,18 @@ mod tests {
         let mut screen = Screen::fake_with_input(vec!["\n", "x"]);
         assert_eq!(screen.run_search(&choices, None), None);
     }
+
+    #[test]
+    fn pages_with_the_page_keys_and_their_aliases() {
+        let choices: Vec<String> = (0..10).map(|n| n.to_string()).collect();
+        let screen = Screen::fake();
+
+        for (up, down) in [("\u{1b}[5~", "\u{1b}[6~"), ("\u{2}", "\u{6}")] {
+            let search = Search::blank(&choices, None, 4);
+            let search = screen.handle_keystroke(screen.handle_keystroke(search, down), down);
+            assert_eq!(search.selection(), Some("8".to_string()));
+            let search = screen.handle_keystroke(search, up);
+            assert_eq!(search.selection(), Some("4".to_string()));
+        }
+    }
 }

@@ -54,7 +54,12 @@ fn parse_options() -> (Option<String>, Theme) {
                 .value_parser(Theme::load)
                 .help("Use the colors from ~/.config/icepick/themes/<NAME>.yml"),
         )
-        .after_help("Keys:\n  Up, Ctrl-P    Previous line\n  Down, Ctrl-N  Next line\n  Enter         Pick the selected line")
+        .after_help("Keys:
+  Up, Ctrl-P         Previous line
+  Down, Ctrl-N       Next line
+  Page Up, Ctrl-B    Previous page
+  Page Down, Ctrl-F  Next page
+  Enter              Pick the selected line")
         .get_matches();
 
     let theme = options

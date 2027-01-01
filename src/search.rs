@@ -136,6 +136,20 @@ impl<'s> Search<'s> {
         self.new_for_index(next_index)
     }
 
+    /// Moves a whole screen, and stops at the end instead of wrapping around.
+    pub fn page_down(mut self) -> Search<'s> {
+        let next_index = (self.current + self.visible_limit).min(self.result.len().saturating_sub(1));
+        self.first_visible = (self.first_visible + self.visible_limit)
+            .min(self.result.len().saturating_sub(self.visible_limit));
+        self.new_for_index(next_index)
+    }
+
+    pub fn page_up(mut self) -> Search<'s> {
+        let next_index = self.current.saturating_sub(self.visible_limit);
+        self.first_visible = self.first_visible.saturating_sub(self.visible_limit);
+        self.new_for_index(next_index)
+    }
+
     pub fn append_to_search(mut self, input: &str) -> Search<'s> {
         let mut new_query = self.query.clone();
         new_query.push_str(input.as_ref());

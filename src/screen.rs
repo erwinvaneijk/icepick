@@ -51,6 +51,8 @@ impl<'a> Screen<'a> {
             "\u{10}" | "\u{1b}[A" | "\u{1b}OA" => search.up(),
             "\u{7f}" => search.backspace(),
             "\n" => search.done(),
+            "\u{6}" | "\u{1b}[6~" => search.page_down(),
+            "\u{2}" | "\u{1b}[5~" => search.page_up(),
             // Escape and other special keys do nothing.
             _ if input.starts_with('\u{1b}') => search,
             _ => search.append_to_search(input),

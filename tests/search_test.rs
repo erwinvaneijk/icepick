@@ -295,4 +295,32 @@ mod tests {
         let search = search.append_to_search("2");
         assert_eq!(first_five(&search), ["12", "20", "21", "22", "23"]);
     }
+
+    #[test]
+    fn pages_through_the_list_and_stops_at_the_ends() {
+        let choices = input_times(10);
+        let mut search = Search::blank(&choices, None, 4).down();
+
+        // (current, first_visible) after each step
+        for expected in [(5, 4), (9, 6), (9, 6)] {
+            search = search.page_down();
+            assert_eq!((search.current, search.first_visible), expected);
+        }
+        for expected in [(5, 2), (1, 0), (0, 0), (0, 0)] {
+            search = search.page_up();
+            assert_eq!((search.current, search.first_visible), expected);
+        }
+    }
+
+    #[test]
+    fn paging_works_in_short_and_empty_lists() {
+        let choices = input_times(3);
+        let search = Search::blank(&choices, None, 20).page_down();
+        assert_eq!((search.current, search.first_visible), (2, 0));
+        let search = search.page_up();
+        assert_eq!((search.current, search.first_visible), (0, 0));
+
+        let search = search.append_to_search("x").page_down().page_up();
+        assert_eq!((search.current, search.selection()), (0, None));
+    }
 }
