@@ -1,5 +1,7 @@
 #![allow(missing_copy_implementations)]
 
+extern crate crossterm;
+extern crate keybinds;
 extern crate libc;
 extern crate yaml_rust2;
 
