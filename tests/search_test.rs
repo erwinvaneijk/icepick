@@ -253,4 +253,12 @@ mod tests {
         assert_eq!(search.selection(), Some("two".to_string()));
         assert_eq!(search.backspace().num_matches(), 2);
     }
+
+    #[test]
+    fn a_worse_match_does_not_replace_a_better_one() {
+        let choices = vec!["a".to_string(), "ab".to_string(), "abc".to_string()];
+        let search = Search::blank(&choices, None, 2).append_to_search("a");
+
+        assert_eq!(search.down().selection(), Some("ab".to_string()));
+    }
 }

@@ -38,8 +38,8 @@ impl<T: Clone> SortedResultSet<T> {
     }
 
     fn push_pop(&mut self, result: ScoreResult<T>) {
-        self.results.pop();
         self.results.push(result);
+        self.results.pop();
     }
 }
 

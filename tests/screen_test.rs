@@ -72,4 +72,19 @@ mod tests {
         let result = screen.run_search(choices, None);
         assert_eq!(result.unwrap(), "one")
     }
+
+    #[test]
+    fn every_result_gets_its_own_row_on_the_screen() {
+        let choices = (0..30).map(|n| n.to_string()).collect();
+        let mut screen = Screen::fake_with_input(vec!["\n"]);
+        screen.run_search(choices, None);
+
+        let lines = screen.ansi.io.lines();
+        // The fake screen has 20 rows: the query and 19 results.
+        for (row, text) in [(1, "30 > "), (2, "\x1b[7m0\x1b[0m"), (20, "\x1b[34m\x1b[0m18")] {
+            let written = lines.iter().position(|line| line == text).unwrap();
+            assert_eq!(lines[written - 1], format!("\x1b[{};1H", row));
+        }
+        assert!(!lines.contains(&"\x1b[21;1H".to_string()));
+    }
 }

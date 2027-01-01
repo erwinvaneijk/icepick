@@ -29,7 +29,7 @@ mod tests {
 
     #[test]
     fn hides_the_cursor() {
-        assert_results_in("\x1b[?251", |ansi| ansi.hide_cursor());
+        assert_results_in("\x1b[?25l", |ansi| ansi.hide_cursor());
     }
 
     #[test]

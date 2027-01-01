@@ -22,7 +22,7 @@ impl<'a> Ansi<'a> {
     }
 
     pub fn hide_cursor(&mut self) {
-        self.escape("?251");
+        self.escape("?25l");
     }
 
     pub fn show_cursor(&mut self) {
