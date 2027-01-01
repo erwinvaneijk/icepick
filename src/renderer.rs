@@ -9,8 +9,9 @@ impl Renderer {
         result.push(Text::Topline(self.header(search)));
 
         for position in 0..search.visible_limit {
-            let element = match search.result.get(position) {
-                Some(choice) if position == search.current => Text::Highlight(choice.original.clone()),
+            let index = search.first_visible + position;
+            let element = match search.result.get(index) {
+                Some(choice) if index == search.current => Text::Highlight(choice.original.clone()),
                 Some(choice) => Text::Colored(choice.clone()),
                 None => Text::Blank
             };

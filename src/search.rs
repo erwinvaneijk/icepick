@@ -1,6 +1,5 @@
 use crate::score;
 use crate::score::Match;
-use crate::sorted_result_set::SortedResultSet;
 
 #[derive(Debug)]
 pub struct Search<'s> {
@@ -9,6 +8,8 @@ pub struct Search<'s> {
     pub result: Vec<Match<'s>>,
     choice_stack: ChoiceStack<'s>,
     pub visible_limit: usize,
+    /// Index of the result on the first row of the screen.
+    pub first_visible: usize,
     done: bool,
 }
 
@@ -55,11 +56,10 @@ impl<'s> Search<'s> {
 
         let result = choices
             .iter()
-            .take(visible_limit)
             .map(Match::with_empty_range)
             .collect();
 
-        let search = Search::new(String::new(), choice_stack, result, 0, visible_limit, false);
+        let search = Search::new(String::new(), choice_stack, result, visible_limit, false);
 
         // One character at a time, so backspace can step back through the initial query.
         initial_search
@@ -72,16 +72,16 @@ impl<'s> Search<'s> {
         query: String,
         choice_stack: ChoiceStack<'s>,
         result: Vec<Match<'s>>,
-        index: usize,
         visible_limit: usize,
         done: bool,
     ) -> Search<'s> {
         Search {
-            current: index,
+            current: 0,
             query,
             result,
             choice_stack,
             visible_limit,
+            first_visible: 0,
             done,
         }
     }
@@ -90,30 +90,29 @@ impl<'s> Search<'s> {
         self.done
     }
 
-    pub fn done(self) -> Search<'s> {
-        Search::new(
-            self.query,
-            self.choice_stack,
-            self.result,
-            self.current,
-            self.visible_limit,
-            true,
-        )
+    pub fn done(mut self) -> Search<'s> {
+        self.done = true;
+        self
     }
 
     pub fn selection(&self) -> Option<String> {
         self.result.get(self.current).map(|t| t.original.clone())
     }
 
-    fn new_for_index(self, index: usize) -> Search<'s> {
-        Search::new(
-            self.query,
-            self.choice_stack,
-            self.result,
-            index,
-            self.visible_limit,
-            self.done,
-        )
+    fn new_for_index(mut self, index: usize) -> Search<'s> {
+        self.current = index;
+        // Scroll only as far as needed to keep the selection on the screen.
+        self.first_visible = self
+            .first_visible
+            .max((index + 1).saturating_sub(self.visible_limit))
+            .min(index);
+        self
+    }
+
+    /// Best matches first. Equally good ones stay in their original order.
+    fn sorted(mut matches: Vec<Match<'s>>) -> Vec<Match<'s>> {
+        matches.sort_by(|a, b| b.quality.to_f32().total_cmp(&a.quality.to_f32()));
+        matches
     }
 
     pub fn iter_matches<F: FnMut(Match<'s>)>(query: &str, choices: &[&'s String], mut f: F) {
@@ -141,22 +140,17 @@ impl<'s> Search<'s> {
         let mut new_query = self.query.clone();
         new_query.push_str(input.as_ref());
 
-        let mut result = SortedResultSet::new(self.visible_limit);
-        let mut filtered_choices: Vec<&String> = Vec::new();
+        let mut result = Vec::new();
         Search::iter_matches(new_query.as_ref(), self.choice_stack.peek(), |matching| {
-            let quality = matching.quality.to_f32();
-            let choice = matching.original;
-            result.push(matching.clone(), quality);
-            filtered_choices.push(choice)
+            result.push(matching)
         });
 
-        self.choice_stack.push(filtered_choices);
+        self.choice_stack.push(result.iter().map(|matching| matching.original).collect());
 
         Search::new(
             new_query,
             self.choice_stack,
-            result.as_sorted_vec(),
-            0,
+            Search::sorted(result),
             self.visible_limit,
             self.done,
         )
@@ -168,24 +162,21 @@ impl<'s> Search<'s> {
 
         self.choice_stack.pop();
 
-        let mut result = SortedResultSet::new(self.visible_limit);
+        let mut result = Vec::new();
         Search::iter_matches(new_query.as_ref(), self.choice_stack.peek(), |matching| {
-            let quality = matching.quality.to_f32();
-            result.push(matching, quality)
+            result.push(matching)
         });
 
         Search::new(
             new_query,
             self.choice_stack,
-            result.as_sorted_vec(),
-            0,
+            Search::sorted(result),
             self.visible_limit,
             self.done,
         )
     }
 
     fn next_index(&self) -> usize {
-        // Only the visible results can be selected, not every match.
         if self.current + 1 >= self.result.len() {
             0
         } else {
