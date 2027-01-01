@@ -7,7 +7,7 @@ Use it from vim, from the command line, or anywhere you can run a shell command.
 
 ## Installation
 
-Currently requires a rustc nightly and compatible cargo.
+Requires stable Rust and cargo.
 
 Clone the repo and then run:
 
@@ -38,7 +38,7 @@ For more uses see [the original Ruby implementation](https://github.com/garybern
 All kinds of fixes and improvements are welcome, from improvements in the algorithm to more idomatic rust or documentation improvement.
 Even adding an issue for something that is broken is awesome!
 
-If you have an idea to improve performance, run `cargo bench` and see how the results compare.
+If you have an idea to improve performance, run `make bench` (needs the nightly toolchain) and see how the results compare.
 
 ## Contributors:
 

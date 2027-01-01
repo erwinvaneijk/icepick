@@ -13,7 +13,7 @@ impl<'a> Ansi<'a> {
         };
     }
 
-    fn esc(input: &str) -> String {
+    pub(crate) fn esc(input: &str) -> String {
         format!("\x1b[{}", input)
     }
 

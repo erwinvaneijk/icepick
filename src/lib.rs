@@ -1,7 +1,6 @@
 #![allow(missing_copy_implementations)]
 
 extern crate libc;
-extern crate ansi_term;
 
 pub mod score;
 pub mod search;

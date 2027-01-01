@@ -26,7 +26,7 @@ jobs:
           - { os: macos-latest, bitrise: bitrise-runner-macos-icepick }
 
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v7
     - name: Install rustup if missing
       run: |
         command -v rustup >/dev/null || {
