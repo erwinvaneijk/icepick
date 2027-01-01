@@ -61,23 +61,23 @@ mod tests {
         let choices = vec!["one".to_string(), "two".to_string()];
         let mut screen = Screen::fake_with_input(vec!["t"]);
 
-        let result = screen.run_search(choices, None);
-        assert_eq!(result.unwrap(), "two")
+        let result = screen.run_search(&choices, None);
+        assert_eq!(result, Some(1))
     }
 
     #[test]
     fn run_search_immediatly_done() {
         let choices = vec!["one".to_string(), "two".to_string()];
         let mut screen = Screen::fake_with_input(vec!["\n"]);
-        let result = screen.run_search(choices, None);
-        assert_eq!(result.unwrap(), "one")
+        let result = screen.run_search(&choices, None);
+        assert_eq!(result, Some(0))
     }
 
     #[test]
     fn every_result_gets_its_own_row_on_the_screen() {
-        let choices = (0..30).map(|n| n.to_string()).collect();
+        let choices: Vec<String> = (0..30).map(|n| n.to_string()).collect();
         let mut screen = Screen::fake_with_input(vec!["\n"]);
-        screen.run_search(choices, None);
+        screen.run_search(&choices, None);
 
         let lines = screen.ansi.io.lines();
         // The fake screen has 20 rows: the query and 19 results.
@@ -86,5 +86,27 @@ mod tests {
             assert_eq!(lines[written - 1], format!("\x1b[{};1H", row));
         }
         assert!(!lines.contains(&"\x1b[21;1H".to_string()));
+    }
+
+    #[test]
+    fn run_search_tells_lines_with_the_same_text_apart() {
+        let choices = vec!["other".to_string(), "same".to_string(), "same".to_string()];
+
+        // The fake input is read from the end.
+        let mut screen = Screen::fake_with_input(vec!["\n", "s"]);
+        let first = screen.run_search(&choices, None);
+        let mut screen = Screen::fake_with_input(vec!["\n", "\u{e}", "s"]);
+        let second = screen.run_search(&choices, None);
+
+        let mut selected = [first, second];
+        selected.sort();
+        assert_eq!(selected, [Some(1), Some(2)]);
+    }
+
+    #[test]
+    fn run_search_without_a_match_selects_nothing() {
+        let choices = vec!["one".to_string()];
+        let mut screen = Screen::fake_with_input(vec!["\n", "x"]);
+        assert_eq!(screen.run_search(&choices, None), None);
     }
 }

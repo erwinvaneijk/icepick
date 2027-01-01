@@ -7,6 +7,7 @@ use crate::text::Text;
 use crate::theme::Theme;
 use crate::tty::TTY;
 use std::io::Result;
+use std::ptr;
 
 pub struct Screen<'a> {
     pub ansi: Ansi<'a>,
@@ -91,14 +92,15 @@ impl<'a> Screen<'a> {
         self.ansi.blank_line(self.height - 1);
     }
 
+    /// Returns the index of the selected line.
     pub fn run_search(
         &mut self,
-        lines: Vec<String>,
+        lines: &[String],
         initial_query: Option<String>,
-    ) -> Option<String> {
+    ) -> Option<usize> {
         // One row is for the query.
         let visible_limit = self.height.saturating_sub(1).clamp(1, 20);
-        let mut search = Search::blank(&lines, initial_query, visible_limit);
+        let mut search = Search::blank(lines, initial_query, visible_limit);
 
         self.clear(visible_limit);
 
@@ -113,6 +115,9 @@ impl<'a> Screen<'a> {
                 None => break,
             };
         }
-        search.selection()
+
+        // Compare addresses, because different lines can have the same text.
+        let selected = search.result.get(search.current)?;
+        lines.iter().position(|line| ptr::eq(line, selected.original))
     }
 }
