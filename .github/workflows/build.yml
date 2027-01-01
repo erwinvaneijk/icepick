@@ -6,8 +6,16 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  clippy:
+    uses: ./.github/workflows/rust-clippy.yml
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+
   build:
 
+    needs: clippy
     name: build (${{ matrix.os }})
     # Pull requests from forks keep GitHub's runner, so outside code never runs on Bitrise.
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && matrix.bitrise || matrix.os }}
