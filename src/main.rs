@@ -14,10 +14,7 @@ fn main() {
     let (initial_query, theme) = parse_options();
     let lines = read_lines(io::stdin().lock());
     // File names may not be valid UTF-8: show and search them as text, but print the original bytes.
-    let texts: Vec<String> = lines
-        .iter()
-        .map(|line| String::from_utf8_lossy(line).into_owned())
-        .collect();
+    let texts: Vec<String> = lines.iter().map(|line| displayed(line)).collect();
     let mut screen = Screen::new().unwrap_or_else(|e| fail(&format!("cannot open the terminal: {}", e)));
     screen.theme = theme;
 
@@ -65,16 +62,39 @@ fn parse_options() -> (Option<String>, Theme) {
     (options.remove_one("search"), theme)
 }
 
+fn displayed(line: &[u8]) -> String {
+    // A tab takes up to eight columns, which would make long lines wrap.
+    String::from_utf8_lossy(line).replace('\t', " ")
+}
+
 fn read_lines<R: BufRead>(reader: R) -> Vec<Vec<u8>> {
     reader
         .split(b'\n')
-        .map(|line| line.unwrap().trim_ascii().to_vec())
+        .map(|line| {
+            let mut line = line.unwrap();
+            // Windows line ending
+            if line.ends_with(b"\r") {
+                line.pop();
+            }
+            line
+        })
         .collect()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::read_lines;
+    use super::{displayed, read_lines};
+
+    #[test]
+    fn keeps_spaces_around_a_line() {
+        let lines = read_lines(&b" one \n\ttwo\t\r\n"[..]);
+        assert_eq!(lines, [&b" one "[..], b"\ttwo\t"]);
+    }
+
+    #[test]
+    fn displays_any_line_as_text_without_tabs() {
+        assert_eq!(displayed(b"\ta\tcaf\xe9 "), " a caf\u{fffd} ");
+    }
 
     #[test]
     fn keeps_the_bytes_of_lines_that_are_not_valid_utf8() {
