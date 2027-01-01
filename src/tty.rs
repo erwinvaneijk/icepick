@@ -196,11 +196,20 @@ mod tests {
         let (_master, file) = unsafe { (File::from_raw_fd(master), File::from_raw_fd(slave)) };
 
         let original_state = TTY::previous_state(&file);
+        let original_modes = echo_and_line_mode(&file);
         TTY::no_echo_no_escaping(&file);
-        assert_ne!(TTY::previous_state(&file), original_state);
+        assert_eq!(echo_and_line_mode(&file), 0);
 
         let tty = TTY { file, dimensions: (80, 24), original_state };
         tty.reset();
-        assert_eq!(TTY::previous_state(&tty.file), tty.original_state);
+        assert_ne!(original_modes, 0);
+        assert_eq!(echo_and_line_mode(&tty.file), original_modes);
+    }
+
+    // Only the flags we change: macOS sets others, such as PENDIN, by itself.
+    fn echo_and_line_mode(file: &File) -> libc::tcflag_t {
+        let mut state: libc::termios = unsafe { std::mem::zeroed() };
+        assert_eq!(unsafe { libc::tcgetattr(file.as_raw_fd(), &mut state) }, 0);
+        state.c_lflag & (libc::ECHO | libc::ICANON)
     }
 }
