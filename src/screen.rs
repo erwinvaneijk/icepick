@@ -5,7 +5,6 @@ use crate::search::Search;
 use crate::text::Printable;
 use crate::text::Text;
 use crate::tty::TTY;
-use std::cmp::min;
 
 pub struct Screen<'a> {
     pub ansi: Ansi<'a>,
@@ -55,7 +54,7 @@ impl<'a> Screen<'a> {
         let result = renderer.render(search);
         self.ansi.hide_cursor();
 
-        let start_line = self.height - search.visible_limit;
+        let start_line = self.height.saturating_sub(search.visible_limit + 1);
 
         for (idx, text) in result.into_iter().enumerate() {
             self.write(start_line + idx, text);
@@ -91,10 +90,11 @@ impl<'a> Screen<'a> {
         lines: Vec<String>,
         initial_query: Option<String>,
     ) -> Option<String> {
-        let height = min(20, self.height);
-        let mut search = Search::blank(&lines, initial_query, height);
+        // One row is for the query.
+        let visible_limit = self.height.saturating_sub(1).clamp(1, 20);
+        let mut search = Search::blank(&lines, initial_query, visible_limit);
 
-        self.clear(height);
+        self.clear(visible_limit);
 
         while !search.is_done() {
             self.print(&search);
