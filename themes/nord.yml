@@ -1,0 +1,22 @@
+# Converted from https://github.com/sharkdp/vivid/blob/master/themes/nord.yml
+# License: see LICENSE-vivid
+# Nord dircolors theme: https://github.com/nordtheme/dircolors
+colors:
+  nord10: '5e81ac'
+  nord7: '8fbcbb'
+  nord4: 'd8dee9'
+
+topline:
+  foreground: nord10
+  font-style: bold
+
+matched:
+  foreground: nord7
+  font-style: bold
+
+text:
+  foreground: nord4
+
+selected:
+  foreground: nord10
+  font-style: reverse

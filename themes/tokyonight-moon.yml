@@ -1,0 +1,20 @@
+# Converted from https://github.com/sharkdp/vivid/blob/master/themes/tokyonight-moon.yml
+# License: see LICENSE-vivid
+# Based on https://github.com/folke/tokyonight.nvim/tree/main/extras/lua.
+colors:
+  blue6: '82aaff'
+  green1: 'c3e88d'
+
+topline:
+  foreground: blue6
+  font-style: bold
+
+matched:
+  foreground: green1
+  font-style: bold
+
+text: {}
+
+selected:
+  foreground: blue6
+  font-style: reverse

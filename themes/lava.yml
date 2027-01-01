@@ -1,0 +1,22 @@
+# Converted from https://github.com/sharkdp/vivid/blob/master/themes/lava.yml
+# License: see LICENSE-vivid
+# Author: https://github.com/fredericrous
+colors:
+  orangedir: 'e06206'
+  vermilion: 'ff4b00'
+  base0: '839496'
+
+topline:
+  foreground: orangedir
+  font-style: bold
+
+matched:
+  foreground: vermilion
+  font-style: bold
+
+text:
+  foreground: base0
+
+selected:
+  foreground: orangedir
+  font-style: reverse

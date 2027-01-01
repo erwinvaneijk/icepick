@@ -1,0 +1,18 @@
+# Converted from https://github.com/sharkdp/vivid/blob/master/themes/zenburn.yml
+# License: see LICENSE-vivid
+colors:
+  blue: '70a2d1'
+  bright_red: 'f76f6e'
+
+topline:
+  foreground: blue
+  font-style: underline
+
+matched:
+  foreground: bright_red
+
+text: {}
+
+selected:
+  foreground: blue
+  font-style: reverse

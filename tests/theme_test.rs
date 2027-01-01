@@ -3,6 +3,7 @@ extern crate icepick;
 #[cfg(test)]
 mod tests {
     use icepick::theme::Theme;
+    use std::fs;
 
     #[test]
     fn uses_named_hex_and_terminal_colors() {
@@ -45,6 +46,21 @@ mod tests {
             assert_eq!(Theme::parse(source), Err(expected.to_string()), "{}", source);
         }
         assert!(Theme::parse("matched: {").is_err());
+    }
+
+    #[test]
+    fn every_included_theme_is_valid() {
+        let mut count = 0;
+        for entry in fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/themes")).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_some_and(|extension| extension == "yml") {
+                let theme = Theme::parse(&fs::read_to_string(&path).unwrap());
+                let theme = theme.unwrap_or_else(|e| panic!("{}: {}", path.display(), e));
+                assert_ne!(theme.matched, theme.text, "{}", path.display());
+                count += 1;
+            }
+        }
+        assert_eq!(count, 37);
     }
 
     #[test]

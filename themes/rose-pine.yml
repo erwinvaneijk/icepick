@@ -1,0 +1,18 @@
+# Converted from https://github.com/sharkdp/vivid/blob/master/themes/rose-pine.yml
+# License: see LICENSE-vivid
+colors:
+  foam: '9ccfd8'
+  rose: 'ebbcba'
+
+topline:
+  foreground: foam
+
+matched:
+  foreground: rose
+  font-style: bold
+
+text: {}
+
+selected:
+  foreground: foam
+  font-style: reverse

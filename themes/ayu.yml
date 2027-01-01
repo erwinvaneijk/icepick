@@ -1,0 +1,18 @@
+# Converted from https://github.com/sharkdp/vivid/blob/master/themes/ayu.yml
+# License: see LICENSE-vivid
+colors:
+  blue: '1b7dc4'
+  sienna: 'ed666a'
+
+topline:
+  foreground: blue
+
+matched:
+  foreground: sienna
+  font-style: bold
+
+text: {}
+
+selected:
+  foreground: blue
+  font-style: reverse

@@ -1,0 +1,19 @@
+# Converted from https://github.com/sharkdp/vivid/blob/master/themes/alucard.yml
+# License: see LICENSE-vivid
+colors:
+  purple: '644ac9'
+  green: '14710a'
+  fg: '1f1f1f'
+
+topline:
+  foreground: purple
+
+matched:
+  foreground: green
+
+text:
+  foreground: fg
+
+selected:
+  foreground: purple
+  font-style: reverse

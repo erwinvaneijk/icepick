@@ -1,0 +1,20 @@
+# Converted from https://github.com/sharkdp/vivid/blob/master/themes/gruvbox-dark-hard.yml
+# License: see LICENSE-vivid
+colors:
+  blue: '458588'
+  alt_green: 'b8bb26'
+  fg: 'ebdbb2'
+
+topline:
+  foreground: blue
+
+matched:
+  foreground: alt_green
+  font-style: bold
+
+text:
+  foreground: fg
+
+selected:
+  foreground: blue
+  font-style: reverse

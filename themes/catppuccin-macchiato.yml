@@ -1,0 +1,18 @@
+# Converted from https://github.com/sharkdp/vivid/blob/master/themes/catppuccin-macchiato.yml
+# License: see LICENSE-vivid
+colors:
+  blue: '8aadf4'
+  red: 'ed8796'
+
+topline:
+  foreground: blue
+
+matched:
+  foreground: red
+  font-style: bold
+
+text: {}
+
+selected:
+  foreground: blue
+  font-style: reverse

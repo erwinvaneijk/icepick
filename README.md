@@ -31,11 +31,12 @@ For more uses see [the original Ruby implementation](https://github.com/garybern
 ## Themes
 
 `icepick --theme something` takes its colors from `~/.config/icepick/themes/something.yml`,
-or from `$XDG_CONFIG_HOME/icepick/themes/` if that variable is set. To try the example theme:
+or from `$XDG_CONFIG_HOME/icepick/themes/` if that variable is set. The [themes](themes/)
+directory has 37 themes, converted from those of [vivid](https://github.com/sharkdp/vivid). To install them all and try one:
 
 ```
 mkdir -p ~/.config/icepick/themes
-cp themes/molokai.yml ~/.config/icepick/themes/
+cp themes/*.yml ~/.config/icepick/themes/
 find . -name "*.css" | icepick --theme molokai
 ```
 
@@ -45,7 +46,7 @@ To always use a theme, name it in `~/.config/icepick/config.yml`. The `--theme` 
 theme: molokai
 ```
 
-The theme format is similar to that of [vivid](https://github.com/sharkdp/vivid). First name your colors, then use them:
+The theme format is similar to that of vivid. First name your colors, then use them:
 
 ```yaml
 colors:

@@ -1,0 +1,17 @@
+# Converted from https://github.com/sharkdp/vivid/blob/master/themes/alabaster_dark.yml
+# License: see LICENSE-vivid
+colors:
+  light_blue: '71aed7'
+  light_red: 'd55d55'
+
+topline:
+  foreground: light_blue
+
+matched:
+  foreground: light_red
+
+text: {}
+
+selected:
+  foreground: light_blue
+  font-style: reverse

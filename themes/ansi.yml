@@ -1,0 +1,14 @@
+# Converted from https://github.com/sharkdp/vivid/blob/master/themes/ansi.yml
+# License: see LICENSE-vivid
+topline:
+  foreground: blue
+
+matched:
+  foreground: yellow
+  font-style: bold
+
+text: {}
+
+selected:
+  foreground: blue
+  font-style: reverse

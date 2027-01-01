@@ -1,0 +1,21 @@
+# Converted from https://github.com/sharkdp/vivid/blob/master/themes/modus-operandi.yml
+# License: see LICENSE-vivid
+colors:
+  blue: '0031a9'
+  green: '006800'
+  fg-main: '000000'
+
+topline:
+  foreground: blue
+  font-style: bold
+
+matched:
+  foreground: green
+  font-style: bold
+
+text:
+  foreground: fg-main
+
+selected:
+  foreground: blue
+  font-style: reverse

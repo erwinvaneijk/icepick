@@ -1,0 +1,18 @@
+# Converted from https://github.com/sharkdp/vivid/blob/master/themes/snazzy.yml
+# License: see LICENSE-vivid
+colors:
+  blue: '57c7ff'
+  red: 'ff5c57'
+
+topline:
+  foreground: blue
+
+matched:
+  foreground: red
+  font-style: bold
+
+text: {}
+
+selected:
+  foreground: blue
+  font-style: reverse

@@ -1,0 +1,19 @@
+# Converted from https://github.com/sharkdp/vivid/blob/master/themes/cyberdream.yml
+# License: see LICENSE-vivid
+colors:
+  blue: '5ea1ff'
+  green: '5eff6c'
+  white: 'ffffff'
+
+topline:
+  foreground: blue
+
+matched:
+  foreground: green
+
+text:
+  foreground: white
+
+selected:
+  foreground: blue
+  font-style: reverse

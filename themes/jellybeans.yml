@@ -1,0 +1,18 @@
+# Converted from https://github.com/sharkdp/vivid/blob/master/themes/jellybeans.yml
+# License: see LICENSE-vivid
+colors:
+  lilac: 'c6b6ee'
+  red_orange: 'ffb964'
+
+topline:
+  foreground: lilac
+
+matched:
+  foreground: red_orange
+  font-style: bold
+
+text: {}
+
+selected:
+  foreground: lilac
+  font-style: reverse

@@ -1,0 +1,19 @@
+# Converted from https://github.com/sharkdp/vivid/blob/master/themes/dracula.yml
+# License: see LICENSE-vivid
+colors:
+  purple: 'bd93f9'
+  green: '50fa7b'
+  white: 'f8f8f2'
+
+topline:
+  foreground: purple
+
+matched:
+  foreground: green
+
+text:
+  foreground: white
+
+selected:
+  foreground: purple
+  font-style: reverse

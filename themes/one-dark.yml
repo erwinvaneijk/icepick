@@ -1,0 +1,18 @@
+# Converted from https://github.com/sharkdp/vivid/blob/master/themes/one-dark.yml
+# License: see LICENSE-vivid
+colors:
+  blue: '61afef'
+  red: 'e06c75'
+
+topline:
+  foreground: blue
+
+matched:
+  foreground: red
+  font-style: bold
+
+text: {}
+
+selected:
+  foreground: blue
+  font-style: reverse

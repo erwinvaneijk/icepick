@@ -1,0 +1,21 @@
+# Converted from https://github.com/sharkdp/vivid/blob/master/themes/solarized-dark.yml
+# License: see LICENSE-vivid
+colors:
+  blue: '268bd2'
+  green: '859900'
+  base0: '839496'
+
+topline:
+  foreground: blue
+  font-style: bold
+
+matched:
+  foreground: green
+  font-style: bold
+
+text:
+  foreground: base0
+
+selected:
+  foreground: blue
+  font-style: reverse
