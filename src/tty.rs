@@ -1,5 +1,4 @@
 use libc::{c_int, c_ulong, c_ushort};
-use std::cmp::min;
 use std::fs::{File, OpenOptions};
 use std::io::prelude::*;
 use std::io::Result;
@@ -7,7 +6,6 @@ use std::os::unix::prelude::AsRawFd;
 use std::path::Path;
 use std::process::Command;
 use std::process::Stdio;
-use std::str;
 
 pub struct TTY {
     file: File,
@@ -26,18 +24,13 @@ pub trait IO {
 
 impl IO for TTY {
     fn write(&mut self, line: &str) -> Result<()> {
-        let it = self.trim(line);
+        let it = trim(line, self.dimensions.0);
         self.file.write_all(it.as_bytes())?;
         Ok(())
     }
 
     fn read(&mut self) -> Option<String> {
-        let mut buffer = [0];
-        let res = match self.file.read(&mut buffer) {
-            Ok(c) if c > 0 => str::from_utf8(&buffer).ok().map(|x| x.to_string()),
-            _ => None,
-        };
-        res
+        read_char(&mut self.file)
     }
 
     fn last(&self) -> &str {
@@ -75,11 +68,6 @@ impl TTY {
             dimensions: dimension,
             file,
         }
-    }
-
-    fn trim(&self, line: &str) -> String {
-        let actual = min(line.len(), self.dimensions.0);
-        line[..actual].into()
     }
 
     fn get_window_size(file: &File) -> (usize, usize) {
@@ -139,12 +127,80 @@ impl TTY {
     }
 
     fn previous_state(file: &File) -> String {
-        TTY::stty(file, &["-g"]).unwrap_or_default()
+        // stty rejects its own output if the trailing newline is still there.
+        TTY::stty(file, &["-g"])
+            .unwrap_or_default()
+            .trim()
+            .to_string()
     }
 }
 
 impl Default for TTY {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+// shortcut: counts characters, not columns; use unicode-width if double-width text must fit exactly.
+fn trim(line: &str, width: usize) -> String {
+    line.chars().take(width).collect()
+}
+
+fn read_char<R: Read>(input: &mut R) -> Option<String> {
+    let mut buffer = [0; 4];
+    input.read_exact(&mut buffer[..1]).ok()?;
+    let length = match buffer[0] {
+        0xc2..=0xdf => 2,
+        0xe0..=0xef => 3,
+        0xf0..=0xf4 => 4,
+        _ => 1,
+    };
+    input.read_exact(&mut buffer[1..length]).ok()?;
+    // Invalid input becomes U+FFFD: None would end the search and accept the selection.
+    Some(String::from_utf8_lossy(&buffer[..length]).into_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::io::FromRawFd;
+    use std::ptr::null_mut;
+
+    #[test]
+    fn reads_whole_characters() {
+        let mut input = "aé€😀".as_bytes();
+        for expected in ["a", "é", "€", "😀"] {
+            assert_eq!(read_char(&mut input), Some(expected.to_string()));
+        }
+        assert_eq!(read_char(&mut input), None);
+    }
+
+    #[test]
+    fn invalid_input_does_not_end_the_search() {
+        assert_eq!(read_char(&mut &[0xff][..]), Some("\u{fffd}".to_string()));
+    }
+
+    #[test]
+    fn trims_between_characters() {
+        assert_eq!(trim("xéé", 2), "xé");
+        assert_eq!(trim("x", 2), "x");
+    }
+
+    #[test]
+    fn restores_the_terminal_state() {
+        let (mut master, mut slave) = (0, 0);
+        let opened = unsafe {
+            libc::openpty(&mut master, &mut slave, null_mut(), null_mut(), null_mut())
+        };
+        assert_eq!(opened, 0);
+        let (_master, file) = unsafe { (File::from_raw_fd(master), File::from_raw_fd(slave)) };
+
+        let original_state = TTY::previous_state(&file);
+        TTY::no_echo_no_escaping(&file);
+        assert_ne!(TTY::previous_state(&file), original_state);
+
+        let tty = TTY { file, dimensions: (80, 24), original_state };
+        tty.reset();
+        assert_eq!(TTY::previous_state(&tty.file), tty.original_state);
     }
 }

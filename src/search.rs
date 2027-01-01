@@ -51,8 +51,6 @@ impl<'s> Search<'s> {
         initial_search: Option<String>,
         visible_limit: usize,
     ) -> Search<'s> {
-        let query = initial_search.unwrap_or_default();
-
         let choice_stack = ChoiceStack::new(choices);
 
         let result = choices
@@ -61,7 +59,13 @@ impl<'s> Search<'s> {
             .map(Match::with_empty_range)
             .collect();
 
-        Search::new(query, choice_stack, result, 0, visible_limit, false)
+        let search = Search::new(String::new(), choice_stack, result, 0, visible_limit, false);
+
+        // One character at a time, so backspace can step back through the initial query.
+        initial_search
+            .unwrap_or_default()
+            .chars()
+            .fold(search, |search, c| search.append_to_search(&c.to_string()))
     }
 
     fn new(
@@ -181,10 +185,8 @@ impl<'s> Search<'s> {
     }
 
     fn next_index(&self) -> usize {
-        // TODO: fix this!
-        // current is an index -> zero based
-        // num_matches is a length -> 1 based
-        if self.current + 1 == self.num_matches() {
+        // Only the visible results can be selected, not every match.
+        if self.current + 1 >= self.result.len() {
             0
         } else {
             self.current + 1
@@ -192,10 +194,10 @@ impl<'s> Search<'s> {
     }
 
     fn prev_index(&self) -> usize {
-        if self.num_matches() == 0 {
+        if self.result.is_empty() {
             0
         } else if self.current == 0 {
-            self.num_matches() - 1
+            self.result.len() - 1
         } else {
             self.current - 1
         }

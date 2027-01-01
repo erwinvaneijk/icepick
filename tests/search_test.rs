@@ -232,4 +232,25 @@ mod tests {
 
         assert_eq!(search.result.len(), 20);
     }
+
+    #[test]
+    fn selection_stays_within_the_visible_results() {
+        let choices = vec!["one".to_string(), "two".to_string(), "three".to_string()];
+
+        let up = Search::blank(&choices, None, 2).up();
+        assert_eq!(up.selection(), Some("two".to_string()));
+
+        let down = Search::blank(&choices, None, 2).down().down();
+        assert_eq!(down.selection(), Some("one".to_string()));
+    }
+
+    #[test]
+    fn initial_search_filters_the_choices() {
+        let choices = vec!["one".to_string(), "two".to_string(), "three".to_string()];
+        let search = Search::blank(&choices, Some("tw".to_string()), 20);
+
+        assert_eq!(search.query, "tw");
+        assert_eq!(search.selection(), Some("two".to_string()));
+        assert_eq!(search.backspace().num_matches(), 2);
+    }
 }
