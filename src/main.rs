@@ -3,7 +3,7 @@ extern crate icepick;
 
 use clap::{Arg, Command};
 use std::io;
-use std::io::BufRead;
+use std::io::{BufRead, Write};
 use std::process;
 
 use icepick::screen::Screen;
@@ -13,13 +13,23 @@ use icepick::theme::Theme;
 fn main() {
     let (initial_query, theme) = parse_options();
     let lines = read_lines(io::stdin().lock());
+    // File names may not be valid UTF-8: show and search them as text, but print the original bytes.
+    let texts: Vec<String> = lines
+        .iter()
+        .map(|line| String::from_utf8_lossy(line).into_owned())
+        .collect();
     let mut screen = Screen::new().unwrap_or_else(|e| fail(&format!("cannot open the terminal: {}", e)));
     screen.theme = theme;
 
-    let result = screen.run_search(lines, initial_query);
+    let selected = screen.run_search(&texts, initial_query);
     screen.move_cursor_to_end();
     screen.reset();
-    println!("{}", result.unwrap_or_default());
+
+    let mut line = selected.map(|index| lines[index].clone()).unwrap_or_default();
+    line.push(b'\n');
+    io::stdout()
+        .write_all(&line)
+        .unwrap_or_else(|e| fail(&format!("cannot print the selection: {}", e)));
 }
 
 fn fail(message: &str) -> ! {
@@ -55,11 +65,10 @@ fn parse_options() -> (Option<String>, Theme) {
     (options.remove_one("search"), theme)
 }
 
-// shortcut: invalid UTF-8 is replaced by U+FFFD, also in the output; keep the raw bytes if such names must be usable.
-fn read_lines<R: BufRead>(reader: R) -> Vec<String> {
+fn read_lines<R: BufRead>(reader: R) -> Vec<Vec<u8>> {
     reader
         .split(b'\n')
-        .map(|line| String::from_utf8_lossy(&line.unwrap()).trim().to_string())
+        .map(|line| line.unwrap().trim_ascii().to_vec())
         .collect()
 }
 
@@ -68,8 +77,8 @@ mod tests {
     use super::read_lines;
 
     #[test]
-    fn reads_lines_that_are_not_valid_utf8() {
+    fn keeps_the_bytes_of_lines_that_are_not_valid_utf8() {
         let lines = read_lines(&b"one\r\ncaf\xe9\n\nlast"[..]);
-        assert_eq!(lines, ["one", "caf\u{fffd}", "", "last"]);
+        assert_eq!(lines, [&b"one"[..], b"caf\xe9", b"", b"last"]);
     }
 }
