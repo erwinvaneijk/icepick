@@ -261,4 +261,18 @@ mod tests {
 
         assert_eq!(search.down().selection(), Some("ab".to_string()));
     }
+
+    #[test]
+    fn equally_good_results_keep_their_order() {
+        let choices: Vec<String> = (10..40).map(|n| n.to_string()).collect();
+        let first_five = |search: &Search| -> Vec<String> {
+            search.result.iter().map(|result| result.original.clone()).collect()
+        };
+
+        let search = Search::blank(&choices, None, 5).append_to_search("2").backspace();
+        assert_eq!(first_five(&search), ["10", "11", "12", "13", "14"]);
+
+        let search = search.append_to_search("2");
+        assert_eq!(first_five(&search), ["12", "20", "21", "22", "23"]);
+    }
 }

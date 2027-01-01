@@ -5,6 +5,7 @@ use std::collections::BinaryHeap;
 pub struct SortedResultSet<T: Clone> {
     results: BinaryHeap<ScoreResult<T>>,
     size: usize,
+    pushed: usize,
 }
 
 impl<T: Clone> SortedResultSet<T> {
@@ -12,11 +13,13 @@ impl<T: Clone> SortedResultSet<T> {
         SortedResultSet {
             results: BinaryHeap::with_capacity(size + 1),
             size,
+            pushed: 0,
         }
     }
 
     pub fn push(&mut self, choice: T, quality: f32) {
-        let result = ScoreResult { quality, choice };
+        let result = ScoreResult { quality, position: self.pushed, choice };
+        self.pushed += 1;
 
         if self.is_full() {
             self.push_pop(result);
@@ -45,6 +48,7 @@ impl<T: Clone> SortedResultSet<T> {
 
 pub struct ScoreResult<T> {
     pub quality: f32,
+    position: usize,
     pub choice: T,
 }
 
@@ -55,6 +59,8 @@ impl<T> Ord for ScoreResult<T> {
             .partial_cmp(&other.quality)
             .unwrap_or(Ordering::Equal)
             .reverse()
+            // Equally good results stay in their original order.
+            .then(self.position.cmp(&other.position))
     }
 }
 
@@ -68,6 +74,6 @@ impl<T> Eq for ScoreResult<T> {}
 
 impl<T> PartialEq for ScoreResult<T> {
     fn eq(&self, other: &ScoreResult<T>) -> bool {
-        self.quality == other.quality
+        self.cmp(other) == Ordering::Equal
     }
 }

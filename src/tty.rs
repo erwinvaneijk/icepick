@@ -6,6 +6,7 @@ use std::os::unix::prelude::AsRawFd;
 use std::path::Path;
 use std::process::Command;
 use std::process::Stdio;
+use std::ptr::null_mut;
 
 pub struct TTY {
     file: File,
@@ -28,7 +29,7 @@ impl IO for TTY {
     }
 
     fn read(&mut self) -> Option<String> {
-        read_char(&mut self.file)
+        read_key(&mut self.file, has_input)
     }
 
     fn last(&self) -> &str {
@@ -132,6 +133,39 @@ impl TTY {
     }
 }
 
+/// Reads one key. Keys such as the cursor keys send several characters, starting with Escape.
+fn read_key<R: Read>(input: &mut R, has_input: impl Fn(&R) -> bool) -> Option<String> {
+    let mut key = read_char(input)?;
+    if key != "\u{1b}" {
+        return Some(key);
+    }
+    // Nothing follows if it was the Escape key itself.
+    while has_input(input) {
+        key.push_str(&read_char(input)?);
+        let complete = match key.as_bytes() {
+            [_, b'[' | b'O'] => false,
+            [_, b'[', .., last] => (0x40..=0x7e).contains(last),
+            _ => true,
+        };
+        if complete {
+            break;
+        }
+    }
+    Some(key)
+}
+
+/// Waits briefly, because the rest of a key can arrive a little later.
+fn has_input(file: &File) -> bool {
+    let fd = file.as_raw_fd();
+    let mut timeout = libc::timeval { tv_sec: 0, tv_usec: 50_000 };
+    // Not poll: on macOS that does not work for /dev/tty.
+    unsafe {
+        let mut files: libc::fd_set = std::mem::zeroed();
+        libc::FD_SET(fd, &mut files);
+        libc::select(fd + 1, &mut files, null_mut(), null_mut(), &mut timeout) > 0
+    }
+}
+
 fn read_char<R: Read>(input: &mut R) -> Option<String> {
     let mut buffer = [0; 4];
     input.read_exact(&mut buffer[..1]).ok()?;
@@ -150,7 +184,6 @@ fn read_char<R: Read>(input: &mut R) -> Option<String> {
 mod tests {
     use super::*;
     use std::os::unix::io::FromRawFd;
-    use std::ptr::null_mut;
 
     #[test]
     fn reads_whole_characters() {
@@ -159,6 +192,31 @@ mod tests {
             assert_eq!(read_char(&mut input), Some(expected.to_string()));
         }
         assert_eq!(read_char(&mut input), None);
+    }
+
+    #[test]
+    fn reads_whole_keys() {
+        let keys = ["a", "\u{1b}[A", "\u{1b}OB", "\u{1b}[1;5C", "\u{1b}x", "é", "\u{1b}"];
+        let source = keys.concat();
+        let mut input = source.as_bytes();
+        for expected in keys {
+            assert_eq!(read_key(&mut input, |rest| !rest.is_empty()), Some(expected.to_string()));
+        }
+        assert_eq!(read_key(&mut input, |rest| !rest.is_empty()), None);
+    }
+
+    #[test]
+    fn notices_whether_input_is_waiting() {
+        let (mut master, mut slave) = (0, 0);
+        let opened = unsafe {
+            libc::openpty(&mut master, &mut slave, null_mut(), null_mut(), null_mut())
+        };
+        assert_eq!(opened, 0);
+        let (mut master, slave) = unsafe { (File::from_raw_fd(master), File::from_raw_fd(slave)) };
+
+        assert!(!has_input(&slave));
+        master.write_all(b"a\n").unwrap();
+        assert!(has_input(&slave));
     }
 
     #[test]

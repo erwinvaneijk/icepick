@@ -26,6 +26,46 @@ mod tests {
     }
 
     #[test]
+    fn moves_the_selection_with_the_cursor_keys() {
+        let choices = vec!["one".to_string(), "two".to_string(), "three".to_string()];
+        let screen = Screen::fake();
+
+        // Terminals send either form, depending on their mode.
+        for (up, down) in [("\u{1b}[A", "\u{1b}[B"), ("\u{1b}OA", "\u{1b}OB")] {
+            let search = Search::blank(&choices, None, 10);
+            let search = screen.handle_keystroke(screen.handle_keystroke(search, down), down);
+            assert_eq!(search.selection(), Some("three".to_string()));
+            let search = screen.handle_keystroke(search, up);
+            assert_eq!(search.selection(), Some("two".to_string()));
+        }
+    }
+
+    #[test]
+    fn changing_the_search_selects_the_first_result() {
+        let choices = vec!["one".to_string(), "two".to_string(), "three".to_string()];
+        let screen = Screen::fake();
+
+        let search = screen.handle_keystroke(Search::blank(&choices, None, 10), "\u{1b}[B");
+        let search = screen.handle_keystroke(search, "t");
+        assert_eq!(search.current, 0);
+
+        let search = screen.handle_keystroke(search, "\u{1b}[B");
+        let search = screen.handle_keystroke(search, "\u{7f}");
+        assert_eq!(search.current, 0);
+    }
+
+    #[test]
+    fn other_special_keys_do_nothing() {
+        let choices = vec!["one".to_string(), "two".to_string()];
+        let screen = Screen::fake();
+
+        for key in ["\u{1b}", "\u{1b}[C", "\u{1b}[3~", "\u{1b}x"] {
+            let search = screen.handle_keystroke(Search::blank(&choices, None, 10).down(), key);
+            assert_eq!((search.query.as_str(), search.current), ("", 1));
+        }
+    }
+
+    #[test]
     fn removes_the_last_character_for_delete() {
         let choices = vec!["one".to_string(), "two".to_string()];
         let screen = Screen::fake();
