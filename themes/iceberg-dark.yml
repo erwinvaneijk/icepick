@@ -1,8 +1,19 @@
 # Converted from https://github.com/sharkdp/vivid/blob/master/themes/iceberg-dark.yml
 # License: see LICENSE-vivid
 colors:
-  blue: '84a0c6'
+  background_color: '161821'
+  white: 'c6c8d1'
   red: 'e27878'
+  green: 'b4be82'
+  yellow: 'e2a478'
+  blue: '84a0c6'
+  pink: 'ada0d3'
+  cyan: '89b8c2'
+
+  black: '1e2132'
+  gray: '828597'
+  darkgray: '6b7089'
+  darkergray: '36384a'
 
 topline:
   foreground: blue

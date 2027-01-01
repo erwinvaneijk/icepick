@@ -32,7 +32,8 @@ For more uses see [the original Ruby implementation](https://github.com/garybern
 
 `icepick --theme something` takes its colors from `~/.config/icepick/themes/something.yml`,
 or from `$XDG_CONFIG_HOME/icepick/themes/` if that variable is set. The [themes](themes/)
-directory has 37 themes, converted from those of [vivid](https://github.com/sharkdp/vivid). To install them all and try one:
+directory has 37 themes, converted from those of [vivid](https://github.com/sharkdp/vivid). Each has the full
+palette of the original, so you can easily pick other colors for an item. To install them all and try one:
 
 ```
 mkdir -p ~/.config/icepick/themes
@@ -61,7 +62,7 @@ matched:
   and `selected` (the current line). An item you leave out keeps its default style.
 * Properties: `foreground`, `background` and `font-style`.
 * Colors: a name from `colors`, `'RRGGBB'` in quotes, or a color of your terminal: `black`, `red`, `green`,
-  `yellow`, `blue`, `magenta`, `cyan` or `white`. `RRGGBB` needs a terminal with true color support.
+  `yellow`, `blue`, `magenta`, `cyan` or `white`, or one of these with `bright_` in front. `RRGGBB` needs a terminal with true color support.
 * Font styles: `regular`, `bold`, `faint`, `italic`, `underline` and `reverse`.
 
 ## Contributing

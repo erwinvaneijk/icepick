@@ -6,8 +6,10 @@ use std::path::PathBuf;
 use yaml_rust2::{Yaml, YamlLoader};
 
 // The terminal's own colors, in the order of their ANSI codes.
-const TERMINAL_COLORS: [&str; 8] = [
+const TERMINAL_COLORS: [&str; 16] = [
     "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white",
+    "bright_black", "bright_red", "bright_green", "bright_yellow",
+    "bright_blue", "bright_magenta", "bright_cyan", "bright_white",
 ];
 
 /// The parameters of an ANSI color code, such as `1;34`. Empty means unstyled.
@@ -159,7 +161,9 @@ fn parse_color(name: &str, colors: &[(&str, &Yaml)], base: usize) -> Result<Stri
         None => name,
     };
     if let Some(index) = TERMINAL_COLORS.iter().position(|known| *known == color) {
-        return Ok((base + index).to_string());
+        // The bright colors start at 90 and 100 instead of 30 and 40.
+        let code = if index < 8 { base + index } else { base + 60 + index - 8 };
+        return Ok(code.to_string());
     }
     let hex = color.strip_prefix('#').unwrap_or(color);
     match u32::from_str_radix(hex, 16) {

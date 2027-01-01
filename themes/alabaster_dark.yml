@@ -1,8 +1,25 @@
 # Converted from https://github.com/sharkdp/vivid/blob/master/themes/alabaster_dark.yml
 # License: see LICENSE-vivid
 colors:
-  light_blue: '71aed7'
+  background_color: '0e1415'
+  white: 'cecece'
+  red: 'd2322d'
+  green: '6abf40'
+  yellow: 'cd974b'
+  blue: '217ebc'
+  pink: '9b3596'
+  cyan: '178f79'
+
   light_red: 'd55d55'
+  light_green: '95cb82'
+  light_blue: '71aed7'
+  light_pink: 'cc8bc9'
+  light_cyan: '47BEA9'
+
+  black: '000000'
+  gray: '999999'
+  darkgray: '666666'
+  darkergray: '333333'
 
 topline:
   foreground: light_blue

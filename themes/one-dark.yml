@@ -1,8 +1,19 @@
 # Converted from https://github.com/sharkdp/vivid/blob/master/themes/one-dark.yml
 # License: see LICENSE-vivid
 colors:
-  blue: '61afef'
+  background_color: '282c34'
+  white: '828997'
   red: 'e06c75'
+  green: '98c379'
+  yellow: 'e5c07b'
+  blue: '61afef'
+  pink: 'ff6ac1'
+  cyan: '56b6c2'
+
+  black: '000000'
+  gray: '999999'
+  darkgray: '666666'
+  darkergray: '333333'
 
 topline:
   foreground: blue

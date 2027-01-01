@@ -1,8 +1,21 @@
 # Converted from https://github.com/sharkdp/vivid/blob/master/themes/dracula.yml
 # License: see LICENSE-vivid
 colors:
-  purple: 'bd93f9'
+  # based off of solarized vivid theme and dracula/dircolors
+  # Based on 'dracula' theme
+  # (https://draculatheme.com/)
+  #
+  # The assignment of colors to file types roughly follows `dircolors`
+
+  black: '282a36'
+  currentline: '44475a'
   green: '50fa7b'
+  purple: 'bd93f9'
+  red: 'ff5555'
+  yellow: 'f1fa8c'
+  cyan: '8be9fd'
+  pink: 'ff79c6'
+  orange: 'ffb86c'
   white: 'f8f8f2'
 
 topline:

@@ -1,9 +1,17 @@
 # Converted from https://github.com/sharkdp/vivid/blob/master/themes/cyberdream.yml
 # License: see LICENSE-vivid
 colors:
-  blue: '5ea1ff'
+  black: '16181a'
   green: '5eff6c'
+  blue: '5ea1ff'
+  purple: 'bd5eff'
+  red: 'ff6e5e'
+  yellow: 'f1ff5e'
+  cyan: '5ef1ff'
+  pink: 'ff5ea0'
+  orange: 'ffbd5e'
   white: 'ffffff'
+  base01: '7b8496'
 
 topline:
   foreground: blue
