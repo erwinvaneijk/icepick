@@ -2,7 +2,6 @@
 
 extern crate crossterm;
 extern crate keybinds;
-extern crate libc;
 extern crate yaml_rust2;
 
 pub mod score;

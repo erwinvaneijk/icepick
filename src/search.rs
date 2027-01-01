@@ -11,6 +11,7 @@ pub struct Search<'s> {
     /// Index of the result on the first row of the screen.
     pub first_visible: usize,
     done: bool,
+    cancelled: bool,
 }
 
 #[derive(Debug)]
@@ -83,6 +84,7 @@ impl<'s> Search<'s> {
             visible_limit,
             first_visible: 0,
             done,
+            cancelled: false,
         }
     }
 
@@ -93,6 +95,16 @@ impl<'s> Search<'s> {
     pub fn done(mut self) -> Search<'s> {
         self.done = true;
         self
+    }
+
+    pub fn is_cancelled(&self) -> bool {
+        self.cancelled
+    }
+
+    /// Ends the search without a selection.
+    pub fn cancel(mut self) -> Search<'s> {
+        self.cancelled = true;
+        self.done()
     }
 
     pub fn selection(&self) -> Option<String> {

@@ -1,18 +1,13 @@
 use crossterm::event::{self, Event, KeyEvent};
-use libc::{c_int, c_ulong, c_ushort};
+use crossterm::terminal;
 use std::fs::{File, OpenOptions};
 use std::io::prelude::*;
-use std::io::{Error, Result};
-use std::os::unix::prelude::AsRawFd;
-use std::path::Path;
-use std::process::Command;
-use std::process::Stdio;
+use std::io::Result;
 use std::time::Duration;
 
 pub struct TTY {
     file: File,
     dimensions: (usize, usize),
-    original_state: String,
 }
 
 pub trait IO {
@@ -33,7 +28,7 @@ impl IO for TTY {
         loop {
             // crossterm keeps waiting when the terminal is gone, so check that every second.
             while !event::poll(Duration::from_secs(1)).ok()? {
-                TTY::get_window_size(&self.file).ok()?;
+                terminal::window_size().ok()?;
             }
             // Other events, such as a new window size, are not used.
             if let Event::Key(key) = event::read().ok()? {
@@ -55,139 +50,20 @@ impl IO for TTY {
     }
 
     fn reset(&self) {
-        TTY::stty(&self.file, &[self.original_state.as_ref()]);
+        // Nothing more can be done if the terminal is gone.
+        let _ = terminal::disable_raw_mode();
     }
 }
 
 impl TTY {
     pub fn new() -> Result<TTY> {
-        let path = Path::new("/dev/tty");
-        let file = OpenOptions::new()
-            .read(true)
-            .append(true)
-            .open(path)?;
-        let dimension = TTY::get_window_size(&file)?;
-        let orig_state = TTY::previous_state(&file);
-
-        TTY::no_echo_no_escaping(&file);
+        let file = OpenOptions::new().append(true).open("/dev/tty")?;
+        let size = terminal::window_size()?;
+        terminal::enable_raw_mode()?;
 
         Ok(TTY {
-            original_state: orig_state,
-            dimensions: dimension,
             file,
+            dimensions: (size.columns as usize, size.rows as usize),
         })
-    }
-
-    fn get_window_size(file: &File) -> Result<(usize, usize)> {
-        extern "C" {
-            fn ioctl(fd: c_int, request: c_ulong, ...) -> c_int;
-        }
-        #[cfg(any(target_os = "macos", target_os = "freebsd"))]
-        const TIOCGWINSZ: c_ulong = 0x40087468;
-
-        #[cfg(any(target_os = "linux", target_os = "android"))]
-        const TIOCGWINSZ: c_ulong = 0x00005413;
-
-        #[repr(C)]
-        struct TermSize {
-            rows: c_ushort,
-            cols: c_ushort,
-            x: c_ushort,
-            y: c_ushort,
-        }
-
-        let mut size = TermSize {
-            rows: 0,
-            cols: 0,
-            x: 0,
-            y: 0,
-        };
-        if unsafe { ioctl(file.as_raw_fd(), TIOCGWINSZ, &mut size) } == 0 {
-            Ok((size.cols as usize, size.rows as usize))
-        } else {
-            Err(Error::last_os_error())
-        }
-    }
-
-    fn stty(file: &File, args: &[&str]) -> Option<String> {
-        extern "C" {
-            fn dup2(src: c_int, dst: c_int) -> c_int;
-        }
-        unsafe {
-            // This is a hack until a replacement for InheritFd from old_io is available.
-            let raw_fd = file.as_raw_fd();
-            dup2(raw_fd, 0);
-            match Command::new("stty")
-                .args(args)
-                .stdin(Stdio::inherit())
-                .output()
-            {
-                Err(k) => {
-                    panic!("{}", k)
-                }
-                Ok(output) => String::from_utf8(output.stdout).ok(),
-            }
-        }
-    }
-
-    fn no_echo_no_escaping(file: &File) {
-        TTY::stty(file, &["-echo", "-icanon"]);
-    }
-
-    fn previous_state(file: &File) -> String {
-        // stty rejects its own output if the trailing newline is still there.
-        TTY::stty(file, &["-g"])
-            .unwrap_or_default()
-            .trim()
-            .to_string()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::os::unix::io::FromRawFd;
-    use std::ptr::null_mut;
-
-    // Only a release build showed this bug: the optimiser assumed the size stayed 0.
-    #[test]
-    fn reads_the_window_size() {
-        let (mut master, mut slave) = (0, 0);
-        let size = libc::winsize { ws_row: 24, ws_col: 80, ws_xpixel: 0, ws_ypixel: 0 };
-        let opened = unsafe {
-            libc::openpty(&mut master, &mut slave, null_mut(), null_mut(), null_mut())
-        };
-        assert_eq!(opened, 0);
-        let (_master, file) = unsafe { (File::from_raw_fd(master), File::from_raw_fd(slave)) };
-
-        assert_eq!(unsafe { libc::ioctl(slave, libc::TIOCSWINSZ, &size) }, 0);
-        assert_eq!(TTY::get_window_size(&file).unwrap(), (80, 24));
-    }
-
-    #[test]
-    fn restores_the_terminal_state() {
-        let (mut master, mut slave) = (0, 0);
-        let opened = unsafe {
-            libc::openpty(&mut master, &mut slave, null_mut(), null_mut(), null_mut())
-        };
-        assert_eq!(opened, 0);
-        let (_master, file) = unsafe { (File::from_raw_fd(master), File::from_raw_fd(slave)) };
-
-        let original_state = TTY::previous_state(&file);
-        let original_modes = echo_and_line_mode(&file);
-        TTY::no_echo_no_escaping(&file);
-        assert_eq!(echo_and_line_mode(&file), 0);
-
-        let tty = TTY { file, dimensions: (80, 24), original_state };
-        tty.reset();
-        assert_ne!(original_modes, 0);
-        assert_eq!(echo_and_line_mode(&tty.file), original_modes);
-    }
-
-    // Only the flags we change: macOS sets others, such as PENDIN, by itself.
-    fn echo_and_line_mode(file: &File) -> libc::tcflag_t {
-        let mut state: libc::termios = unsafe { std::mem::zeroed() };
-        assert_eq!(unsafe { libc::tcgetattr(file.as_raw_fd(), &mut state) }, 0);
-        state.c_lflag & (libc::ECHO | libc::ICANON)
     }
 }

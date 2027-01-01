@@ -22,6 +22,8 @@ fn main() {
     screen.move_cursor_to_end();
     screen.reset();
 
+    // The usual exit code after Ctrl-C.
+    let selected = selected.unwrap_or_else(|_| process::exit(130));
     let mut line = selected.map(|index| lines[index].clone()).unwrap_or_default();
     line.push(b'\n');
     io::stdout()
@@ -59,7 +61,8 @@ fn parse_options() -> (Option<String>, Theme) {
   Down, Ctrl-N       Next line
   Page Up, Ctrl-B    Previous page
   Page Down, Ctrl-F  Next page
-  Enter              Pick the selected line")
+  Enter              Pick the selected line
+  Ctrl-C             Stop without picking a line")
         .get_matches();
 
     let theme = options
