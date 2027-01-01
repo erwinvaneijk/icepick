@@ -97,15 +97,18 @@ mod tests {
         assert!(message.starts_with("error: cannot open the terminal: "), "{}", message);
     }
 
-    /// Types the keys in a real terminal and returns what icepick prints.
-    fn pick(lines: &str, keys: &str) -> String {
+    /// Types the keys in a real terminal and returns the exit code and what icepick prints.
+    fn pick(lines: &str, keys: &str) -> (Option<i32>, String) {
         let (mut master, mut slave) = (0, 0);
         let size = libc::winsize { ws_row: 24, ws_col: 80, ws_xpixel: 0, ws_ypixel: 0 };
         unsafe {
             assert_eq!(libc::openpty(&mut master, &mut slave, null_mut(), null_mut(), null_mut()), 0);
             assert_eq!(libc::ioctl(slave, libc::TIOCSWINSZ, &size), 0);
         }
-        let mut command = Command::new(env!("CARGO_BIN_EXE_icepick"));
+        // macOS takes the terminal away when the first program stops, so that has to be the shell.
+        let mut command = Command::new("sh");
+        command.args(["-c", "\"$0\"; code=$?; stty -a </dev/tty >&2; exit $code"]);
+        command.arg(env!("CARGO_BIN_EXE_icepick"));
         unsafe {
             command.pre_exec(move || {
                 libc::setsid();
@@ -117,6 +120,7 @@ mod tests {
             .env("XDG_CONFIG_HOME", "/nonexistent")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
             .spawn()
             .unwrap();
         icepick.stdin.take().unwrap().write_all(lines.as_bytes()).unwrap();
@@ -129,28 +133,43 @@ mod tests {
             let length = terminal.read(&mut buffer).unwrap();
             screen.extend_from_slice(&buffer[..length]);
         }
+        // The list ends on the last row, so the size of the window is known.
+        assert!(String::from_utf8_lossy(&screen).contains("\x1b[24;1H"));
         terminal.write_all(keys.as_bytes()).unwrap();
         // Keep reading, so icepick never has to wait for the terminal.
         thread::spawn(move || while terminal.read(&mut buffer).is_ok_and(|length| length > 0) {});
 
-        String::from_utf8(icepick.wait_with_output().unwrap().stdout).unwrap()
+        let output = icepick.wait_with_output().unwrap();
+        let settings = String::from_utf8(output.stderr).unwrap();
+        for setting in ["echo", "icanon", "isig", "icrnl", "opost"] {
+            let restored = settings.split_whitespace().any(|word| word.trim_end_matches(';') == setting);
+            assert!(restored, "{} is not restored: {}", setting, settings);
+        }
+        (output.status.code(), String::from_utf8(output.stdout).unwrap())
     }
 
     #[test]
     fn understands_the_keys_of_a_real_terminal() {
         let lines = "one\ntwo\nthree\ncafé\n";
         for (keys, expected) in [
-            ("\x1b[B\x1b[B\x1b[A\n", "two\n"),
+            ("\x1b[B\x1b[B\x1b[A\r", "two\n"),
             // Some terminals send this form, depending on their mode.
-            ("\x1bOB\x1bOB\x1bOA\n", "two\n"),
-            ("\x0e\x0e\x10\n", "two\n"),
-            ("\x1b[6~\n", "café\n"),
-            ("\x06\x02\n", "one\n"),
-            ("é\n", "café\n"),
-            ("x\x7fth\n", "three\n"),
-            ("\x1b[D\x1b[3~\x1b[B\n", "two\n"),
+            ("\x1bOB\x1bOB\x1bOA\r", "two\n"),
+            ("\x0e\x0e\x10\r", "two\n"),
+            ("\x1b[6~\r", "café\n"),
+            ("\x06\x02\r", "one\n"),
+            // A newline works as Enter too.
+            ("\x1b[B\n", "two\n"),
+            ("é\r", "café\n"),
+            ("x\x7fth\r", "three\n"),
+            ("\x1b[D\x1b[3~\x1b[B\r", "two\n"),
         ] {
-            assert_eq!(pick(lines, keys), expected, "{:?}", keys);
+            assert_eq!(pick(lines, keys), (Some(0), expected.to_string()), "{:?}", keys);
         }
+    }
+
+    #[test]
+    fn ctrl_c_stops_without_a_selection() {
+        assert_eq!(pick("one\ntwo\n", "\x03"), (Some(130), String::new()));
     }
 }

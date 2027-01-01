@@ -118,7 +118,7 @@ mod tests {
         let choices = vec!["one".to_string(), "two".to_string()];
         let mut screen = Screen::fake_with_input(vec![key('t')]);
 
-        let result = screen.run_search(&choices, None);
+        let result = screen.run_search(&choices, None).unwrap();
         assert_eq!(result, Some(1))
     }
 
@@ -126,7 +126,7 @@ mod tests {
     fn run_search_immediatly_done() {
         let choices = vec!["one".to_string(), "two".to_string()];
         let mut screen = Screen::fake_with_input(vec![KeyCode::Enter.into()]);
-        let result = screen.run_search(&choices, None);
+        let result = screen.run_search(&choices, None).unwrap();
         assert_eq!(result, Some(0))
     }
 
@@ -134,7 +134,7 @@ mod tests {
     fn every_result_gets_its_own_row_on_the_screen() {
         let choices: Vec<String> = (0..30).map(|n| n.to_string()).collect();
         let mut screen = Screen::fake_with_input(vec![KeyCode::Enter.into()]);
-        screen.run_search(&choices, None);
+        screen.run_search(&choices, None).unwrap();
 
         let lines = screen.ansi.io.lines();
         // The fake screen has 20 rows: the query and 19 results.
@@ -151,9 +151,9 @@ mod tests {
 
         // The fake input is read from the end.
         let mut screen = Screen::fake_with_input(vec![KeyCode::Enter.into(), key('s')]);
-        let first = screen.run_search(&choices, None);
+        let first = screen.run_search(&choices, None).unwrap();
         let mut screen = Screen::fake_with_input(vec![KeyCode::Enter.into(), ctrl('n'), key('s')]);
-        let second = screen.run_search(&choices, None);
+        let second = screen.run_search(&choices, None).unwrap();
 
         let mut selected = [first, second];
         selected.sort();
@@ -164,7 +164,7 @@ mod tests {
     fn run_search_without_a_match_selects_nothing() {
         let choices = vec!["one".to_string()];
         let mut screen = Screen::fake_with_input(vec![KeyCode::Enter.into(), key('x')]);
-        assert_eq!(screen.run_search(&choices, None), None);
+        assert_eq!(screen.run_search(&choices, None).unwrap(), None);
     }
 
     #[test]
@@ -180,5 +180,12 @@ mod tests {
             let search = screen.handle_keystroke(search, up);
             assert_eq!(search.selection(), Some("4".to_string()));
         }
+    }
+
+    #[test]
+    fn ctrl_c_cancels_the_search() {
+        let choices = vec!["one".to_string()];
+        let mut screen = Screen::fake_with_input(vec![ctrl('c')]);
+        assert!(screen.run_search(&choices, None).is_err());
     }
 }

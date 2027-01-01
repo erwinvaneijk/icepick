@@ -24,7 +24,7 @@ find . -name "*.css" | icepick | xargs rm
 ```
 
 Type to search, and use the cursor keys or `^P` and `^N` to walk through the list, which scrolls along.
-Page Up and Page Down, or `^B` and `^F`, move a whole page. Enter picks the selected line.
+Page Up and Page Down, or `^B` and `^F`, move a whole page. Enter picks the selected line, `^C` stops without picking one.
 When you change the search, the first line is selected again.
 
 The above commend would allow you to match on all CSS files in your current

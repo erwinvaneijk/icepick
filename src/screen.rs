@@ -8,7 +8,7 @@ use crate::theme::Theme;
 use crate::tty::TTY;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use keybinds::Keybinds;
-use std::io::Result;
+use std::io::{ErrorKind, Result};
 use std::ptr;
 
 type Action = fn(Search) -> Search;
@@ -22,7 +22,7 @@ pub struct Screen<'a> {
 }
 
 fn default_keybinds() -> Keybinds<Action> {
-    let binds: [(&str, Action); 10] = [
+    let binds: [(&str, Action); 12] = [
         ("Up", |search| search.up()),
         ("Ctrl+p", |search| search.up()),
         ("Down", |search| search.down()),
@@ -33,6 +33,9 @@ fn default_keybinds() -> Keybinds<Action> {
         ("Ctrl+f", |search| search.page_down()),
         ("Backspace", |search| search.backspace()),
         ("Enter", |search| search.done()),
+        // Enter, if it was pressed before the terminal was set up.
+        ("Ctrl+j", |search| search.done()),
+        ("Ctrl+c", |search| search.cancel()),
     ];
     let mut keybinds = Keybinds::default();
     for (key, action) in binds {
@@ -123,12 +126,12 @@ impl<'a> Screen<'a> {
         self.ansi.blank_line(self.height - 1);
     }
 
-    /// Returns the index of the selected line.
+    /// Returns the index of the selected line, or an error if the user cancelled the search.
     pub fn run_search(
         &mut self,
         lines: &[String],
         initial_query: Option<String>,
-    ) -> Option<usize> {
+    ) -> Result<Option<usize>> {
         // One row is for the query.
         let visible_limit = self.height.saturating_sub(1).clamp(1, 20);
         let mut search = Search::blank(lines, initial_query, visible_limit);
@@ -145,8 +148,13 @@ impl<'a> Screen<'a> {
             };
         }
 
+        if search.is_cancelled() {
+            return Err(ErrorKind::Interrupted.into());
+        }
         // Compare addresses, because different lines can have the same text.
-        let selected = search.result.get(search.current)?;
-        lines.iter().position(|line| ptr::eq(line, selected.original))
+        Ok(search
+            .result
+            .get(search.current)
+            .and_then(|selected| lines.iter().position(|line| ptr::eq(line, selected.original))))
     }
 }

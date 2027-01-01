@@ -27,8 +27,10 @@ doc = false
 clap = "4.6.10"
 crossterm = { version = "0.29", features = ["use-dev-tty"] }
 keybinds = { version = "0.2", features = ["crossterm"] }
-libc = "0.2.139"
 yaml-rust2 = { version = "0.13.2", default-features = false }
+
+[dev-dependencies]
+libc = "0.2.139"
 
 [profile.release]
 opt-level = 3
