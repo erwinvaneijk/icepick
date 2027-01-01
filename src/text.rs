@@ -1,6 +1,5 @@
 use crate::ansi::Ansi;
 use crate::score::Match;
-use ansi_term::Colour::Blue;
 
 #[derive(PartialEq, Debug)]
 pub enum Text<'a> {
@@ -19,7 +18,7 @@ impl<'a> Printable for Text<'a> {
         match self {
             Text::Colored(ref matching) => {
                 let (start, middle, end) = matching.parts();
-                let text = format!("{}{}{}", start, Blue.paint(middle), end);
+                let text = format!("{}{}{}{}{}", start, Ansi::esc("34m"), middle, Ansi::esc("0m"), end);
                 ansi.print(&text);
             }
             Text::Normal(ref text) => {

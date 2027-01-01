@@ -4,6 +4,8 @@ extern crate icepick;
 mod tests {
     use icepick::ansi::Ansi;
     use icepick::fake_tty::FakeIO;
+    use icepick::score::{Match, Quality};
+    use icepick::text::{Printable, Text};
 
     pub fn assert_results_in<F: FnMut(&mut Ansi)>(expected: &str, mut f: F) {
         let mut ansi = Ansi {
@@ -47,5 +49,12 @@ mod tests {
         assert_results_in("\x1b[7mtest\x1b[0m", |ansi| {
             ansi.inverted("test");
         });
+    }
+
+    #[test]
+    fn prints_the_matched_part_in_blue() {
+        let choice = "one".to_string();
+        let matching = Match::new(Quality(1.0), 1..2, &choice);
+        assert_results_in("o\x1b[34mn\x1b[0me", |ansi| Text::Colored(matching.clone()).print(ansi));
     }
 }
