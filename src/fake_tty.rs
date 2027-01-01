@@ -1,10 +1,11 @@
 use crate::tty::IO;
+use crossterm::event::KeyEvent;
 use std::io::Result;
 
 pub struct FakeIO {
     last: String,
     lines: Vec<String>,
-    input: Vec<String>,
+    input: Vec<KeyEvent>,
 }
 
 impl FakeIO {
@@ -12,12 +13,11 @@ impl FakeIO {
         FakeIO::new_with_input(vec![])
     }
 
-    pub fn new_with_input(input: Vec<&str>) -> FakeIO {
-        let actual = input.iter().map(|s| s.to_string()).collect();
+    pub fn new_with_input(input: Vec<KeyEvent>) -> FakeIO {
         FakeIO {
             last: "fail".to_string(),
             lines: Vec::new(),
-            input: actual,
+            input,
         }
     }
 }
@@ -35,7 +35,7 @@ impl IO for FakeIO {
         Ok(())
     }
 
-    fn read(&mut self) -> Option<String> {
+    fn read(&mut self) -> Option<KeyEvent> {
         self.input.pop()
     }
 

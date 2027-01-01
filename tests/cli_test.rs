@@ -2,9 +2,13 @@ extern crate libc;
 
 #[cfg(test)]
 mod tests {
-    use std::fs;
+    use std::fs::{self, File};
+    use std::io::{Read, Write};
+    use std::os::unix::io::FromRawFd;
     use std::os::unix::process::CommandExt;
     use std::process::{Command, Output, Stdio};
+    use std::ptr::null_mut;
+    use std::thread;
 
     fn icepick(options: &[&str]) -> Output {
         icepick_with_config("/nonexistent", options)
@@ -91,5 +95,62 @@ mod tests {
     fn theme_option_overrides_the_config_file() {
         let message = error_with_config("override", "theme: missing", &["--theme", "mine"]);
         assert!(message.starts_with("error: cannot open the terminal: "), "{}", message);
+    }
+
+    /// Types the keys in a real terminal and returns what icepick prints.
+    fn pick(lines: &str, keys: &str) -> String {
+        let (mut master, mut slave) = (0, 0);
+        let size = libc::winsize { ws_row: 24, ws_col: 80, ws_xpixel: 0, ws_ypixel: 0 };
+        unsafe {
+            assert_eq!(libc::openpty(&mut master, &mut slave, null_mut(), null_mut(), null_mut()), 0);
+            assert_eq!(libc::ioctl(slave, libc::TIOCSWINSZ, &size), 0);
+        }
+        let mut command = Command::new(env!("CARGO_BIN_EXE_icepick"));
+        unsafe {
+            command.pre_exec(move || {
+                libc::setsid();
+                libc::ioctl(slave, libc::TIOCSCTTY as _, 0);
+                Ok(())
+            });
+        }
+        let mut icepick = command
+            .env("XDG_CONFIG_HOME", "/nonexistent")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        icepick.stdin.take().unwrap().write_all(lines.as_bytes()).unwrap();
+
+        let mut terminal = unsafe { File::from_raw_fd(master) };
+        let mut screen = Vec::new();
+        let mut buffer = [0; 1024];
+        // The cursor is shown again when the list is complete.
+        while !screen.ends_with(b"\x1b[?25h") {
+            let length = terminal.read(&mut buffer).unwrap();
+            screen.extend_from_slice(&buffer[..length]);
+        }
+        terminal.write_all(keys.as_bytes()).unwrap();
+        // Keep reading, so icepick never has to wait for the terminal.
+        thread::spawn(move || while terminal.read(&mut buffer).is_ok_and(|length| length > 0) {});
+
+        String::from_utf8(icepick.wait_with_output().unwrap().stdout).unwrap()
+    }
+
+    #[test]
+    fn understands_the_keys_of_a_real_terminal() {
+        let lines = "one\ntwo\nthree\ncafé\n";
+        for (keys, expected) in [
+            ("\x1b[B\x1b[B\x1b[A\n", "two\n"),
+            // Some terminals send this form, depending on their mode.
+            ("\x1bOB\x1bOB\x1bOA\n", "two\n"),
+            ("\x0e\x0e\x10\n", "two\n"),
+            ("\x1b[6~\n", "café\n"),
+            ("\x06\x02\n", "one\n"),
+            ("é\n", "café\n"),
+            ("x\x7fth\n", "three\n"),
+            ("\x1b[D\x1b[3~\x1b[B\n", "two\n"),
+        ] {
+            assert_eq!(pick(lines, keys), expected, "{:?}", keys);
+        }
     }
 }

@@ -6,14 +6,39 @@ use crate::text::Printable;
 use crate::text::Text;
 use crate::theme::Theme;
 use crate::tty::TTY;
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use keybinds::Keybinds;
 use std::io::Result;
 use std::ptr;
+
+type Action = fn(Search) -> Search;
 
 pub struct Screen<'a> {
     pub ansi: Ansi<'a>,
     pub height: usize,
     pub width: usize,
     pub theme: Theme,
+    keybinds: Keybinds<Action>,
+}
+
+fn default_keybinds() -> Keybinds<Action> {
+    let binds: [(&str, Action); 10] = [
+        ("Up", |search| search.up()),
+        ("Ctrl+p", |search| search.up()),
+        ("Down", |search| search.down()),
+        ("Ctrl+n", |search| search.down()),
+        ("PageUp", |search| search.page_up()),
+        ("Ctrl+b", |search| search.page_up()),
+        ("PageDown", |search| search.page_down()),
+        ("Ctrl+f", |search| search.page_down()),
+        ("Backspace", |search| search.backspace()),
+        ("Enter", |search| search.done()),
+    ];
+    let mut keybinds = Keybinds::default();
+    for (key, action) in binds {
+        keybinds.bind(key, action).expect("the keys above are valid");
+    }
+    keybinds
 }
 
 impl<'a> Screen<'a> {
@@ -27,6 +52,7 @@ impl<'a> Screen<'a> {
             height,
             width: width - 1,
             theme: Theme::default(),
+            keybinds: default_keybinds(),
         })
     }
 
@@ -34,7 +60,7 @@ impl<'a> Screen<'a> {
         Screen::fake_with_input(vec![])
     }
 
-    pub fn fake_with_input(input: Vec<&str>) -> Screen<'a> {
+    pub fn fake_with_input(input: Vec<KeyEvent>) -> Screen<'a> {
         Screen {
             ansi: Ansi {
                 io: Box::new(FakeIO::new_with_input(input)),
@@ -42,20 +68,21 @@ impl<'a> Screen<'a> {
             height: 20,
             width: 10,
             theme: Theme::default(),
+            keybinds: default_keybinds(),
         }
     }
 
-    pub fn handle_keystroke(&self, search: Search<'a>, input: &str) -> Search<'a> {
-        match input {
-            "\u{e}" | "\u{1b}[B" | "\u{1b}OB" => search.down(),
-            "\u{10}" | "\u{1b}[A" | "\u{1b}OA" => search.up(),
-            "\u{7f}" => search.backspace(),
-            "\n" => search.done(),
-            "\u{6}" | "\u{1b}[6~" => search.page_down(),
-            "\u{2}" | "\u{1b}[5~" => search.page_up(),
-            // Escape and other special keys do nothing.
-            _ if input.starts_with('\u{1b}') => search,
-            _ => search.append_to_search(input),
+    pub fn handle_keystroke<'s>(&mut self, search: Search<'s>, key: KeyEvent) -> Search<'s> {
+        if let Some(action) = self.keybinds.dispatch(key) {
+            return action(search);
+        }
+        match key.code {
+            // Capitals come with Shift.
+            KeyCode::Char(character) if (key.modifiers - KeyModifiers::SHIFT).is_empty() => {
+                search.append_to_search(&character.to_string())
+            }
+            // Other special keys do nothing.
+            _ => search,
         }
     }
 
@@ -113,9 +140,7 @@ impl<'a> Screen<'a> {
             let input = self.ansi.io.read();
 
             match input {
-                Some(character) => {
-                    search = self.handle_keystroke(search, character.as_ref());
-                }
+                Some(key) => search = self.handle_keystroke(search, key),
                 None => break,
             };
         }
