@@ -7,7 +7,7 @@ mod tests {
 
     pub fn do_score<'a>(choice: &'a String, query: &str) -> Option<Match<'a>> {
        let query_stirng = query.to_string();
-       score::score(&choice,  &query_stirng)
+       score::score(choice, &query_stirng)
     }
 
     pub fn match_quality(choice: &str, query: &str) -> f32 {

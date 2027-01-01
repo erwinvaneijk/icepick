@@ -6,7 +6,6 @@ mod tests {
     pub use icepick::text::Text;
     pub use icepick::renderer::Renderer;
     pub use icepick::score::Match;
-    pub use icepick::score::Quality;
 
     #[test]
     fn renders_selected_matches_with_a_highlight() {
@@ -18,7 +17,7 @@ mod tests {
 
         let search = Search::blank(&choices, None, 2).down();
         let output = renderer.render(&search);
-        let ref text = choices[1];
+        let text = &choices[1];
 
         assert_eq!(vec![Text::Normal("3 > ".to_string()),
         Text::Colored(Match::with_empty_range(text)),

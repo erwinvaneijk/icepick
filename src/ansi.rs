@@ -1,7 +1,7 @@
 use crate::tty::IO;
 
 pub struct Ansi<'a> {
-    pub io: Box<(dyn IO + 'a)>,
+    pub io: Box<dyn IO + 'a>,
 }
 
 impl<'a> Ansi<'a> {
