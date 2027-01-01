@@ -24,8 +24,8 @@ test = true
 doc = false
 
 [dependencies]
+clap = "4.6.10"
 libc = "0.2.139"
-getopts = "0.2.21"
 
 [profile.release]
 opt-level = 3

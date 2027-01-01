@@ -1,7 +1,7 @@
-extern crate getopts;
+extern crate clap;
 extern crate icepick;
 
-use getopts::Options;
+use clap::{Arg, Command};
 use std::io;
 use std::io::BufRead;
 
@@ -20,22 +20,19 @@ fn main() {
 }
 
 fn extract_initial_query() -> Option<String> {
-    let args: Vec<String> = get_args();
-    let mut opts = Options::new();
-    opts.optopt("s", "search", "initial search query", "");
-
-    let matches = match opts.parse(&args[1..]) {
-        Ok(m) => m,
-        Err(f) => {
-            panic!("{}", f)
-        }
-    };
-
-    matches.opt_str("s")
-}
-
-fn get_args() -> Vec<String> {
-    std::env::args().collect()
+    Command::new("icepick")
+        .version(env!("CARGO_PKG_VERSION"))
+        .about("Reads lines from standard input, lets you pick one and prints it")
+        .arg(
+            Arg::new("search")
+                .short('s')
+                .long("search")
+                .value_name("QUERY")
+                .allow_hyphen_values(true)
+                .help("Start with this search query"),
+        )
+        .get_matches()
+        .remove_one("search")
 }
 
 // shortcut: invalid UTF-8 is replaced by U+FFFD, also in the output; keep the raw bytes if such names must be usable.
